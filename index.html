@@ -302,6 +302,30 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <div class="ledger" id="ledger"></div>
 </div></section>
 
+<style>
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);overflow-y:auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(5vw,18px) calc(24px + env(safe-area-inset-bottom,0px))}
+.gate[hidden]{display:none!important}
+.gbox{max-width:560px;margin:0 auto}
+.gbox h1{font-family:"Saira Condensed",sans-serif;font-size:40px;line-height:1.05;margin:0}.gbox h1 i{font-style:normal;color:var(--turf)}
+.gbox h4{margin:22px 0 8px;font-size:13px;color:var(--mut);font-weight:600}
+.gbox .row{gap:8px}.gbox .row button{display:inline-flex;align-items:center;gap:7px}.gbox .av{width:26px;height:26px;margin-left:-9px}
+.gbox label{display:block;font-size:14px;font-weight:600;margin:18px 0 6px}
+.gbox input{font:inherit;font-size:16px;min-height:48px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg);color:var(--ink)}
+.gbox #gpin{letter-spacing:.4em;font-size:22px;max-width:10em}
+.gbtn{margin-top:14px;width:100%;min-height:50px;background:var(--turf)!important;color:#fff!important;border-color:var(--turf)!important;font-size:16px}
+#gerr{color:var(--turf);font-size:14px;min-height:1.2em;margin:12px 0 0}
+#gbrowse{border:0;background:none;color:var(--mut);text-decoration:underline;margin-top:18px;padding:0}
+</style>
+<div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="gbox">
+<h1 id="gtitle">Real <i>Bros</i></h1>
+<p class="sub" style="margin:8px 0 0">Sign in once on this phone. Pick yourself and set a PIN; after that nobody else can use your name.</p>
+<label for="gcode">League passcode</label><input id="gcode" type="password" autocomplete="off" placeholder="Passcode from the group chat">
+<h4>Managers</h4><div class="row" id="gm"></div>
+<h4>Spectators</h4><div class="row" id="gs"></div>
+<div id="gform"></div>
+<p id="gerr" role="alert"></p>
+<button id="gbrowse">Just browse for now</button>
+</div></div>
 <footer class="band" data-v="records" style="padding-block:0 24px"><div class="wrap sub" style="margin:0;font-size:14px">Data from the league spreadsheet, 2021 to 2026. Luck = points rank minus finish for each season.</div></footer>
 
 <nav class="tabs" id="tabs" aria-label="Sections">
@@ -658,7 +682,7 @@ if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
 const setHid=h=>{$('pw-wrap').classList.toggle('min',h);$('tog').textContent=h?'Show sliders':'Hide sliders';$('tog').setAttribute('aria-expanded',String(!h));try{localStorage.setItem('rb-sliders-v2',h?'1':'0')}catch(e){}};
 setHid(hid);$('tog').addEventListener('click',()=>{hid=!hid;setHid(hid)});}
 drawBoard();drawSliders();drawPower();drawCard();drawRec();drawTeams();runSim();drawLines();/* bets */
-let DB=null,U=null,uid=null,isOwn=false,canW=null,PL={},BETS=[],CHAT=[],writeLocked=false;
+let SUID=null,DB=null,U=null,uid=null,isOwn=false,canW=null,PL={},BETS=[],CHAT=[],writeLocked=false;
 const LEGN={g:'wins week',s:'covers',f:'reaches the final',c:'wins the title'};
 const money=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2);
 let guestFor=null;
@@ -685,26 +709,49 @@ function ledger(){const L={};BETS.forEach(b=>{if(b.status!=='taken'||!b.taker)re
 function claimedBy(team){return Object.keys(PL).find(k=>PL[k].role==='m'&&PL[k].team===team)}
 function drawWho(){
   const el=$('bwho');
-  if(!DB){el.innerHTML='<p class="sub" style="margin:0">The bet board couldn\u2019t connect. Check your connection and reload.</p>';$('chatf').hidden=true;return}
-  const me=PL[uid];
-  if(me&&!el.dataset.edit){el.innerHTML=`<div class="me">${pAv(uid)}<div><b>${esc(pName(uid))}</b><div class="sub" style="margin:0;font-size:13px">${me.role==='m'?'Manager':'Spectator'}${writeLocked?' · view only':''}</div></div><button id="chg" style="margin-left:auto">Change</button></div>`+(isOwn?ownerTools():'');$('chatf').hidden=writeLocked;return}
-  el.innerHTML=`<b>Join the bet board</b><p class="sub" style="margin:4px 0 10px;font-size:14px">Enter the league passcode, then pick yourself. Each manager can only be claimed once.</p><input id="jcode" type="password" autocomplete="off" placeholder="League passcode" aria-label="League passcode" value="${esc((()=>{try{return localStorage.getItem('rb-code')||''}catch(e){return ''}})())}" style="margin-bottom:12px"><div class="row">${E.teams.slice().sort((a,b)=>a.n.localeCompare(b.n)).map(t=>{const c=claimedBy(t.n),mine=c===uid,taken=c&&!mine;return `<button data-pick="${esc(t.n)}" ${taken?'disabled':''} aria-pressed="${mine}">${AV(t.n)}${esc(t.n)}${taken?' <small>taken</small>':''}</button>`}).join('')}</div><p class="sub" style="margin:16px 0 6px;font-size:14px">Not in the league? Join as a spectator.</p><div class="chatf" style="margin:0"><input id="spname" maxlength="24" placeholder="Your name" aria-label="Spectator name" value="${me&&me.role==='s'?esc(me.name||''):''}"><button id="spgo">Join as spectator</button></div>${me?'<div class="row" style="margin-top:12px"><button id="cancelchg">Cancel</button></div>':''}`;$('chatf').hidden=true}
-function ownerTools(){return '';const cl=Object.keys(PL).filter(k=>k!==uid);if(!cl.length)return '';return `<details style="margin-top:14px"><summary style="cursor:pointer;color:var(--mut);font-size:14px">Owner: manage players</summary>${cl.map(k=>`<div class="me" style="margin-top:8px">${pAv(k)}<span>${esc(pName(k))}</span><button data-reset="${esc(k)}" style="margin-left:auto">Reset</button></div>`).join('')}</details>`}
-async function savePlayer(doc){if(!DB||!uid)return;const code=(($('jcode')&&$('jcode').value)||'').trim();if(!code){alertLine('Enter the league passcode first.');$('jcode')&&$('jcode').focus();return}
-  const {error}=await DB.rpc('join_league',{code,p_role:doc.role,p_team:doc.team,p_name:doc.name||''});
-  if(error){const m=String(error.message||'');alertLine(/passcode/i.test(m)?'That passcode is wrong.':/claimed|duplicate|unique/i.test(m)?'That manager has already been claimed.':'That didn\'t save. Try again.');return}
-  try{localStorage.setItem('rb-code',code)}catch(e){}alertLine('');$('bwho').dataset.edit='';await loadBoard()}
-function lockWrites(e){if(e&&(e.code==='42501'||/row-level security/i.test(e.message||''))){alertLine('Join the league with the passcode first.');$('bwho').dataset.edit='1';drawWho()}else alertLine('That didn\'t save. Try again in a moment.')}
+  if(!DB){el.innerHTML='<p class="sub" style="margin:0">The bet board couldn’t connect. Check your connection and reload.</p>';$('chatf').hidden=true;return}
+  const me=uid&&PL[uid];
+  if(me){el.innerHTML=`<div class="me">${pAv(uid)}<div><b>${esc(pName(uid))}</b><div class="sub" style="margin:0;font-size:13px">${me.role==='m'?'Manager':'Spectator'} · signed in on this device</div></div><button id="gout" style="margin-left:auto">Sign out</button></div>`;$('chatf').hidden=false;return}
+  el.innerHTML=`<div class="me"><div><b>Sign in to bet and chat</b><div class="sub" style="margin:0;font-size:13px">One time per device, with the league passcode and your PIN.</div></div><button id="gopen" style="margin-left:auto">Sign in</button></div>`;$('chatf').hidden=true}
+function lockWrites(e){if(e&&(e.code==='42501'||/row-level security/i.test(e.message||''))){alertLine('Sign in first.');openGate()}else alertLine('That didn\'t save. Try again in a moment.')}
 function alertLine(t){let n=$('bnote');if(!t){if(n)n.textContent='';return}if(!n){n=document.createElement('p');n.id='bnote';n.className='sub';n.style.cssText='margin:10px 0 0;font-size:14px;color:var(--turf)';$('bwho').after(n)}n.textContent=t}
 $('bwho').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='chg'){$('bwho').dataset.edit='1';drawWho();return}
-  if(b.id==='cancelchg'){$('bwho').dataset.edit='';drawWho();return}
-  if(b.dataset.pick){const c=claimedBy(b.dataset.pick);if(c&&c!==uid)return;savePlayer({role:'m',team:b.dataset.pick,name:'',at:Date.now()});return}
-  if(b.id==='spgo'){const n=($('spname').value||'').trim().slice(0,24);if(!n){$('spname').focus();return}if(E.teams.some(t=>t.n.toLowerCase()===n.toLowerCase())){alertLine('That name belongs to a manager. Pick another.');return}savePlayer({role:'s',team:null,name:n,at:Date.now()});return}
+  if(b.id==='gopen'){openGate();return}
+  if(b.id==='gout'){b.disabled=true;const {error}=await DB.rpc('sign_out');if(error){alertLine('Sign out failed.');b.disabled=false;return}uid=null;await loadBoard();openGate()}
 });
+/* sign-in gate */
+let gSel=null;
+const lsg=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}},lss=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+function openGate(){if(!DB)return;$('gate').hidden=false;document.body.style.overflow='hidden';drawGate()}
+function closeGate(){$('gate').hidden=true;document.body.style.overflow=''}
+function drawGate(){
+  const ids=Object.keys(PL);
+  const mg=ids.filter(k=>PL[k].role==='m').sort(),sp=['Denis','Oscar'].filter(k=>PL[k]),cu=ids.filter(k=>k.startsWith('s:')).sort();
+  const b=k=>{const p=PL[k],taken=p.claimed;return `<button data-g="${esc(k)}" aria-pressed="${gSel===k}">${p.role==='m'?AV(p.name):''}${esc(p.name)}${taken?' <small>🔒</small>':''}</button>`};
+  $('gm').innerHTML=mg.map(b).join('');
+  $('gs').innerHTML=sp.concat(cu).map(b).join('')+`<button data-g="new" aria-pressed="${gSel==='new'}">+ New spectator</button>`;
+  const p=gSel&&gSel!=='new'?PL[gSel]:null;
+  $('gform').innerHTML=!gSel?'':`${gSel==='new'?'<label for="gname">Your name</label><input id="gname" maxlength="24" autocomplete="off" placeholder="Name other people will see">':''}
+<label for="gpin">${p&&p.claimed?esc(p.name)+' is already set up. Enter its 4-digit PIN.':'Create a 4-digit PIN. You’ll need it to sign in on another phone.'}</label>
+<input id="gpin" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password" autocomplete="off" placeholder="••••">
+<button id="ggo" class="gbtn">${p&&p.claimed?'Sign in':'Claim '+(p?esc(p.name):'name')}</button>`;
+  const f=$('gform').querySelector('input');if(f)f.focus();
+}
+async function gateGo(){
+  const code=($('gcode').value||'').trim(),pin=(($('gpin')&&$('gpin').value)||'').trim(),nm=$('gname')?($('gname').value||'').trim():'';
+  const err=t=>{$('gerr').textContent=t};
+  if(!code){err('Enter the league passcode.');$('gcode').focus();return}
+  if(!/^\d{4}$/.test(pin)){err('PIN must be 4 digits.');return}
+  if(gSel==='new'){if(!nm){err('Enter your name.');return}if(Object.values(PL).some(p=>p.role==='m'&&p.name.toLowerCase()===nm.toLowerCase())){err('That’s a manager’s name. Pick another.');return}}
+  $('ggo').disabled=true;err('');
+  const {data,error}=await DB.rpc('claim_profile',{code,p_id:gSel==='new'?null:gSel,p_name:gSel==='new'?nm:null,pin});
+  $('ggo')&&($('ggo').disabled=false);
+  if(error){const m=String(error.message||'');err(/passcode/.test(m)?'Wrong league passcode.':/wrong pin/.test(m)?'Wrong PIN.':/locked/.test(m)?'Too many wrong PINs. Ask Cole to reset this profile.':/name taken/.test(m)?'That name is taken. Pick it from the list and enter its PIN, or use another name.':/bad name/.test(m)?'Names can be 1 to 24 characters.':'That didn’t work. Try again.');return}
+  lss('rb-code',code);uid=data;closeGate();await loadBoard();
+}
 async function postBet(){
   if(!DB){go('bets');return}
-  if(!PL[uid]){go('bets');alertLine('Pick who you are first, then post from the Odds tab.');return}
+  if(!uid||!PL[uid]){openGate();return}
   if(writeLocked||!legs.length)return;
   const p=pOf(legs);if(!(p>0))return;
   let st=10;try{st=+(localStorage.getItem('rb-stake')||10)}catch(e){}
@@ -741,15 +788,15 @@ $('feed').addEventListener('click',async e=>{const b=e.target.closest('button');
     if(b.dataset.cancel){b.disabled=true;const {error}=await DB.from('bets').update({status:'cancelled'}).eq('id',b.dataset.cancel).eq('by',uid);if(error)throw error;loadBoard()}
     if(b.dataset.delmsg){const {error}=await DB.from('chat').delete().eq('id',b.dataset.delmsg).eq('by',uid);if(error)throw error;loadBoard()}
   }catch(err){lockWrites(err)}});
-async function sendChat(){const t=($('chatin').value||'').trim().slice(0,280);if(!t||!DB||!PL[uid])return;$('chatsend').disabled=true;{const {error}=await DB.from('chat').insert({by:uid,text:t});if(error)lockWrites(error);else{$('chatin').value='';loadBoard()}}$('chatsend').disabled=false}
+async function sendChat(){const t=($('chatin').value||'').trim().slice(0,280);if(!t||!DB||!uid)return;$('chatsend').disabled=true;{const {error}=await DB.from('chat').insert({by:uid,text:t});if(error)lockWrites(error);else{$('chatin').value='';loadBoard()}}$('chatsend').disabled=false}
 $('chatsend').addEventListener('click',sendChat);
 $('chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 function mapRow(r){return {...r,_id:r.id,at:Date.parse(r.at)||0}}
 async function loadBoard(){if(!DB)return;
-  const [p,b,c]=await Promise.all([DB.from('players').select('*'),DB.from('bets').select('*').order('at',{ascending:false}).limit(150),DB.from('chat').select('*').order('at',{ascending:false}).limit(150)]);
-  if(!p.error){PL={};p.data.forEach(r=>{PL[r.uid]={role:r.role,team:r.team,name:r.name}})}
+  const [p,b,c]=await Promise.all([DB.from('profiles').select('id,kind,name,claimed,uid'),DB.from('bets').select('*').order('at',{ascending:false}).limit(150),DB.from('chat').select('*').order('at',{ascending:false}).limit(150)]);
+  if(!p.error){PL={};let mine=null;p.data.forEach(r=>{PL[r.id]={role:r.kind,team:r.kind==='m'?r.name:null,name:r.name,claimed:r.claimed};if(r.uid&&r.uid===SUID)mine=r.id});uid=mine}
   if(!b.error)BETS=b.data.map(mapRow);if(!c.error)CHAT=c.data.map(mapRow);
-  drawWho();drawFeed()}
+  drawWho();drawFeed();if(!$('gate').hidden)drawGate()}
 function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawFeed()}catch(e){console.error(e)}}
@@ -758,14 +805,21 @@ async function loadData(){if(!DB)return;const {data,error}=await DB.from('league
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
   if(es)applyData(es.data)}
 let reloadT=null;const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
+$('gate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.g){gSel=b.dataset.g;$('gerr').textContent='';drawGate();return}
+  if(b.id==='ggo'){gateGo();return}
+  if(b.id==='gbrowse'){lss('rb-browse','1');closeGate()}});
+$('gate').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gpin')gateGo()});
+$('gcode').value=lsg('rb-code');
 async function initBets(){
   const C=window.RB_CONFIG||{};
   if(!window.supabase||!/^https:\/\//.test(C.url||'')||!C.anonKey||/PASTE/.test(C.anonKey)){drawWho();drawFeed();return}
   DB=window.supabase.createClient(C.url,C.anonKey);
   loadData();
-  try{let {data:{session}}=await DB.auth.getSession();if(!session){const r=await DB.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}uid=session.user.id}catch(e){console.error(e);DB=null;drawWho();drawFeed();return}
+  try{let {data:{session}}=await DB.auth.getSession();if(!session){const r=await DB.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}SUID=session.user.id}catch(e){console.error(e);DB=null;drawWho();drawFeed();return}
   await loadBoard();
-  DB.channel('rb').on('postgres_changes',{event:'*',schema:'public',table:'bets'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'players'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'league_data'},()=>soon(loadData)).subscribe();
+  if(!uid&&!lsg('rb-browse'))openGate();
+  DB.channel('rb').on('postgres_changes',{event:'*',schema:'public',table:'bets'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'league_data'},()=>soon(loadData)).subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadData();loadBoard()}});
 }
 drawMatchups();setSv('table');setOv('odds');show(location.hash.slice(1));
