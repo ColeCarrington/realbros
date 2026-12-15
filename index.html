@@ -510,8 +510,9 @@ const SLOT={0:'QB',2:'RB',3:'FLEX',4:'WR',6:'TE',16:'D/ST',17:'K',23:'FLEX',20:'
 const ORDER=[0,2,4,6,3,23,16,17];
 const wkGame=id=>E.games.find(g=>g.wk===E.week&&(g.h===id||g.a===id));
 const projOf=id=>{const g=wkGame(id);return g?(g.h===id?g.hp:g.ap):null};
-// Player headshots you've added to img/players (file name = lowercase name, spaces and symbols as dashes)
-const HS=new Set(['brock-bowers','spencer-shrader','seahawks-d-st','pat-bryant','ladd-mcconkey','kc-concepcion','jahmyr-gibbs','parker-washington','trevor-lawrence']);
+// Player headshots: img/players/<lowercase-name-with-dashes>.jpg, listed in img/players/list.json
+let HS=new Set();
+fetch('img/players/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(l=>{HS=new Set(l);try{drawTeams()}catch(e){}}).catch(()=>{});
 const pslug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let tsel=(E.teams.find(t=>t.n==='Cole')||E.teams[0]).id;
 function drawTeams(){
