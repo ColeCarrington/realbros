@@ -15,6 +15,7 @@ The Real Bros fantasy league app: standings, matchups, manager pages and rivalri
 | `manifest.webmanifest`, `icons/` | Home-screen app icon and name |
 | `img/` | Manager headshots |
 | `supabase/schema.sql` | Database setup; run once in Supabase |
+| `supabase/profiles-v2.sql` | Profiles with PIN sign-in; run after schema.sql |
 | `sync/espn-sync.mjs` | Pulls ESPN and writes to Supabase |
 | `.github/workflows/espn-sync.yml` | Runs the sync every 15 minutes (created on GitHub from `espn-sync-workflow.yml`) |
 
@@ -31,8 +32,12 @@ The Real Bros fantasy league app: standings, matchups, manager pages and rivalri
 
 ## Admin
 
-- Reset a claimed manager: Supabase, Table Editor, `players`, delete that row.
-- Remove a bet or message: delete the row in `bets` or `chat`.
+People sign in once per device: league passcode, pick their profile (10 managers, Denis, Oscar, or a new spectator name), and a 4-digit PIN. After the first claim, only that PIN can sign in to the profile.
+
+- Reset a profile (forgot PIN, or 10 wrong tries locked it), in Supabase SQL Editor, replacing Cole:
+  `delete from public.profile_pins where id = 'Cole'; update public.profiles set uid = null, claimed = false where id = 'Cole';`
+  Custom spectators have ids like `s:mike`.
+- Remove a bet or message: delete the row in `bets` or `chat` (Table Editor).
 - Change the passcode: rerun the passcode line with a new value.
 
 ## Notes

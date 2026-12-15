@@ -115,3 +115,11 @@ do $$ begin
   begin alter publication supabase_realtime add table public.players; exception when others then null; end;
   begin alter publication supabase_realtime add table public.league_data; exception when others then null; end;
 end $$;
+
+-- Table privileges (newer Supabase projects don't grant these automatically)
+grant usage on schema public to anon, authenticated, service_role;
+grant all on public.league_data, public.players, public.bets, public.chat to service_role;
+grant select on public.league_data, public.players, public.bets, public.chat to anon, authenticated;
+grant delete on public.players to authenticated;
+grant insert, update on public.bets to authenticated;
+grant insert, delete on public.chat to authenticated;

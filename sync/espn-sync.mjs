@@ -105,8 +105,23 @@ async function current() {
   return { espn: { updated: torontoISO(), leagueId: LEAGUE, week: W, regWeeks, teams, games, bracket: b, rosters }, h2h, memberName };
 }
 
+async function espnHistory(y, query) {
+  const headers = { 'Accept': 'application/json', 'User-Agent': 'Mozilla/5.0 realbros-sync', Cookie: cookie };
+  const res = await fetch(`https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/leagueHistory/${LEAGUE}?seasonId=${y}&${query}`, { headers });
+  if (!res.ok) throw new Error(`ESPN history ${y} -> HTTP ${res.status}`);
+  const j = JSON.parse(await res.text());
+  return Array.isArray(j) ? j[0] : j;
+}
+
 async function past(y, memberName) {
-  const lg = await espn(y, 'view=mTeam&view=mSettings&view=mMatchupScore', true);
+  const q = 'view=mTeam&view=mSettings&view=mMatchupScore';
+  let lg;
+  try { lg = await espn(y, q, true); }
+  catch (e1) {
+    console.warn(`${y} season endpoint failed (${e1.message}); trying league history endpoint`);
+    lg = await espnHistory(y, q);
+  }
+  if (!lg || !Array.isArray(lg.schedule)) throw new Error(`no schedule returned for ${y}`);
   const regWeeks = lg.settings?.scheduleSettings?.matchupPeriodCount || 14;
   const byTeam = {};
   lg.teams.forEach(t => {
