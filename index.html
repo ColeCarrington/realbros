@@ -375,8 +375,8 @@ const rings=k=>'<svg class="ring" viewBox="0 0 16 16" aria-label="title ring"><c
 const MET=[{k:'fin',l:'Finish'},{k:'rec',l:'Record'},{k:'pf',l:'Points for'},{k:'pa',l:'Points against'},{k:'diff',l:'Differential'},{k:'luck',l:'Luck'}];
 const NOTE={rec:'Regular-season wins and losses, ranked by win percentage, ties broken by points.',fin:'Regular-season place; lower is better. All-time shows the average.',pf:'Points scored. All-time shows the average per season.',pa:'Points scored against, easiest schedule first. All-time shows the average.',diff:'Points for minus points against.',luck:'Places finished above (+) or below (−) where points alone would rank him.'};
 const low={fin:1,pa:1};
-let met='fin',sea='all';
-$('season').innerHTML='<optgroup label="Eras"><option value="all">All-time</option><option value="e2">2-WR era (2021–23)</option><option value="e3">3-WR era (2024–)</option></optgroup><optgroup label="Seasons">'+Y.map((y,i)=>`<option value="${i}">${y}${i===3?' · 3 WR begins':''}</option>`).join('')+'</optgroup>';
+let met='fin',sea=String(Y.indexOf(2026));
+$('season').innerHTML='<optgroup label="Eras"><option value="all">All-time</option><option value="e2">2-WR era (2021–23)</option><option value="e3">3-WR era (2024–)</option></optgroup><optgroup label="Seasons">'+Y.map((y,i)=>`<option value="${i}">${y}${i===3?' · 3 WR begins':''}</option>`).join('')+'</optgroup>';$('season').value=sea;
 const agg=()=>/^(all|e2|e3)$/.test(sea);
 const idx=()=>sea==='e2'?[0,1,2]:sea==='e3'?[3,4,5]:[0,1,2,3,4,5];
 function recOf(m,i){if(i<5){const r=(HIST[m.n]||[])[i];return r?[r[0],r[1]]:[0,0]}const t=E.teams.find(x=>x.n===m.n);return t?[t.w,t.l]:[0,0]}
