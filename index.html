@@ -515,7 +515,7 @@ fetch('img/players/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then
 const pslug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let tsel=(E.teams.find(t=>t.n==='Cole')||E.teams[0]).id;
 function drawTeams(){
-  $('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}${rings(titles(t.n).length)}</button>`).join('');
+  $('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}</button>`).join('');
   const t=TM[tsel],r=E.rosters[tsel]||[],g=wkGame(tsel),pj=projOf(tsel);
   const st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
   const opp=g?(g.h===tsel?g.a:g.h):null,wk=!g?'—':opp?'vs '+esc(TM[opp].n):'Bye';
