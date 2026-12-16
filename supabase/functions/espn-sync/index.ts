@@ -1,0 +1,120 @@
+// Real Bros ESPN sync, as a Supabase Edge Function.
+// Pulls this season from ESPN and writes it to league_data (rows 'espn' and 'h2h').
+// Called every 15 minutes by pg_cron (see supabase/cron.sql) and by the app's Refresh button.
+//
+// Setup: Supabase dashboard -> Edge Functions -> Deploy a new function -> Via editor.
+// Name it espn-sync, paste this whole file, deploy. Then in the function's Details,
+// turn OFF "Verify JWT with legacy secret" so the timer and the app can call it.
+// SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided automatically.
+
+const LEAGUE = 151544936;
+const SEASON = 2026;
+const NAMES: Record<number, string> = {1:'Blake',2:'Vlaad',3:'Sam',4:'Cole',5:'Tyler',6:'Luca',7:'Ryan',8:'Jonny',9:'Andrew',10:'Evan'};
+const POS: Record<number, string> = {1:'QB',2:'RB',3:'WR',4:'TE',5:'K',16:'D/ST'};
+const MIN_GAP_MS = 60_000; // ignore calls within a minute of the last sync
+
+const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
+const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+};
+
+// deno-lint-ignore no-explicit-any
+type Any = any;
+
+async function espn(query: string): Promise<Any> {
+  const url = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${SEASON}/segments/0/leagues/${LEAGUE}?${query}`;
+  const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 realbros-sync' } });
+  if (!res.ok) throw new Error(`ESPN ${query} -> HTTP ${res.status}`);
+  const text = await res.text();
+  try { return JSON.parse(text); } catch { throw new Error('ESPN returned non-JSON'); }
+}
+
+async function sb(path: string, init: RequestInit = {}): Promise<Any> {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    ...init,
+    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
+  });
+  if (!res.ok) throw new Error(`Supabase ${path} -> ${res.status} ${await res.text()}`);
+  return res.status === 204 ? null : res.json().catch(() => null);
+}
+const getRow = async (id: string) => ((await sb(`league_data?id=eq.${id}&select=data,updated_at`)) || [])[0] ?? null;
+const putRow = (id: string, data: unknown) => sb('league_data', {
+  method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+  body: JSON.stringify([{ id, data, updated_at: new Date().toISOString() }]),
+});
+
+const pts = (s: Any) => s ? (s.totalPointsLive ?? s.totalPoints ?? 0) : 0;
+const round2 = (n: number | null | undefined) => n == null ? null : Math.round(n * 100) / 100;
+function torontoISO() {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZoneName: 'longOffset' }).formatToParts(new Date()).map(p => [p.type, p.value]));
+  const off = String(parts.timeZoneName || 'GMT-05:00').replace('GMT', '') || '-05:00';
+  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour === '24' ? '00' : parts.hour}:${parts.minute}:${parts.second}${off}`;
+}
+
+async function sync() {
+  const lg = await espn('view=mTeam&view=mSettings&view=mMatchupScore&view=mStatus');
+  const regWeeks = lg.settings?.scheduleSettings?.matchupPeriodCount || 14;
+  const W = lg.status?.currentMatchupPeriod || lg.scoringPeriodId;
+  const teams = lg.teams.map((t: Any) => ({
+    id: t.id, n: NAMES[t.id] || `Team ${t.id}`,
+    t: t.name || `${t.location || ''} ${t.nickname || ''}`.trim(),
+    w: t.record?.overall?.wins ?? 0, l: t.record?.overall?.losses ?? 0,
+    seed: t.playoffSeed ?? t.rankCalculatedFinal ?? 0,
+  }));
+
+  const sched: Any[] = lg.schedule || [];
+  const winnerId = (m: Any) => m.winner === 'HOME' ? m.home?.teamId : m.winner === 'AWAY' ? m.away?.teamId : null;
+  const games = sched.filter(m => m.matchupPeriodId > regWeeks && m.matchupPeriodId <= W).map(m => ({
+    id: m.id, wk: m.matchupPeriodId, tier: m.playoffTierType === 'WINNERS_BRACKET' ? 'W' : 'C',
+    h: m.home?.teamId ?? null, a: m.away?.teamId ?? null,
+    hp: round2(m.home?.totalProjectedPointsLive ?? null), ap: round2(m.away?.totalProjectedPointsLive ?? null),
+    hs: round2(pts(m.home)), as: round2(pts(m.away)), win: winnerId(m),
+  })).filter(g => g.h != null);
+
+  const seedId = (s: number) => teams.find((t: Any) => t.seed === s)?.id;
+  const wg = (wk: number, id: number) => games.find(g => g.tier === 'W' && g.wk === wk && g.a && (g.h === id || g.a === id));
+  const b: Record<string, number | null> = { r1a: null, r1b: null, s1: null, s2: null, f: null };
+  b.r1a = wg(regWeeks + 1, seedId(3))?.win ?? null;
+  b.r1b = wg(regWeeks + 1, seedId(4))?.win ?? null;
+  b.s1 = wg(regWeeks + 2, seedId(1))?.win ?? null;
+  b.s2 = wg(regWeeks + 2, seedId(2))?.win ?? null;
+  if (b.s1 && b.s2) b.f = wg(regWeeks + 3, b.s1)?.win ?? null;
+
+  const rosters: Record<number, unknown[]> = {};
+  const rs = await espn(`view=mRoster&scoringPeriodId=${W}`);
+  for (const t of rs.teams) {
+    rosters[t.id] = (t.roster?.entries || []).map((e: Any) => {
+      const pl = e.playerPoolEntry?.player || {};
+      const pr = (pl.stats || []).find((s: Any) => s.scoringPeriodId === W && s.statSourceId === 1 && s.statSplitTypeId === 1);
+      return [pl.fullName || 'Unknown', POS[pl.defaultPositionId] || '?', e.lineupSlotId, pr ? round2(pr.appliedTotal) : null];
+    });
+  }
+
+  await putRow('espn', { updated: torontoISO(), leagueId: LEAGUE, week: W, regWeeks, teams, games, bracket: b, rosters });
+
+  // Head-to-head: keep past seasons already stored, replace this season's games.
+  const h2h = sched.filter(m => m.away && m.winner && m.winner !== 'UNDECIDED' && (m.matchupPeriodId <= regWeeks || m.playoffTierType === 'WINNERS_BRACKET'))
+    .map(m => [SEASON, m.matchupPeriodId, NAMES[m.home.teamId], round2(pts(m.home)), NAMES[m.away.teamId], round2(pts(m.away)), m.matchupPeriodId > regWeeks ? 1 : 0]);
+  const old: Any[] = (await getRow('h2h'))?.data || [];
+  const rows = old.filter(r => r[0] !== SEASON).concat(h2h).sort((x, y) => x[0] - y[0] || x[1] - y[1]);
+  await putRow('h2h', rows);
+
+  return { week: W, teams: teams.length, games: games.length, rosters: Object.keys(rosters).length };
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+  try {
+    const last = await getRow('espn');
+    const age = last?.updated_at ? Date.now() - Date.parse(last.updated_at) : Infinity;
+    if (age < MIN_GAP_MS) return json({ ok: true, skipped: true, ageSeconds: Math.round(age / 1000) });
+    return json({ ok: true, ...(await sync()) });
+  } catch (e) {
+    console.error(e);
+    return json({ ok: false, error: String((e as Error).message || e) }, 500);
+  }
+});

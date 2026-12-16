@@ -91,6 +91,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 
 <style>
 #seg{grid-template-columns:repeat(3,minmax(0,1fr))}#seg button{padding:0 6px;font-size:14px}
+.upd button{min-height:30px;font-size:13px;padding:0 12px;margin-left:6px;vertical-align:middle}
 .bk{margin-top:18px;max-width:560px}
 .bk-t{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px}.bk-t span{font-weight:400}
 .bk-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bk-l.one{grid-template-columns:minmax(0,1fr);width:calc(50% - 6px);margin:0 auto}
@@ -150,7 +151,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <h2>Managers</h2>
 <div class="row chips" id="tpick" style="margin-top:12px"></div>
 <div id="tcard"></div>
-<p class="sub" id="tupd" style="margin-top:22px;font-size:13px"></p>
+<p class="sub upd" id="tupd" style="margin-top:22px;font-size:13px"></p>
 </div></section>
 
 <style>
@@ -176,6 +177,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <section class="band" id="mxsec" data-v="matchups"><div class="wrap">
 <h2 id="mxh">This week's matchups</h2>
 <p class="sub">Starters side by side with ESPN's projected points. Win chances use the same blend as the Odds tab.</p>
+<p class="sub upd" id="mxupd" style="font-size:13px;margin:0"></p>
 <div id="mx"></div>
 </div></section>
 
@@ -549,7 +551,7 @@ function drawTeams(){
   $('tcard').innerHTML=`<div class="tm-h" style="align-items:center;flex-wrap:nowrap">${AV(t.n,'lg')}<div><h3>${esc(t.t)}</h3><span style="color:var(--mut)">${esc(t.n)}${rings(titles(t.n).length)}</span></div></div>
 <div class="tm-meta"><div><b>${t.w}–${t.l}</b><span>record</span></div><div><b>${ord(t.seed)}</b><span>${t.seed<=6?'playoff seed':'place, out of playoffs'}</span></div><div><b>${wk}</b><span>week ${E.week}</span></div><div><b>${pj!=null?pj.toFixed(1):'—'}</b><span>ESPN projection</span></div></div>
 <div class="ros"><div><h4>Starting lineup${r.some(p=>p[3]!=null)?' \u00b7 projected points':''}</h4>${st.map(p=>row(p)).join('')}</div><div><h4>Bench</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4>Injured reserve</h4>'+ir.map(p=>row(p,1,' ir')).join(''):''}</div></div>`;
-  $('tupd').textContent='Rosters and projections from ESPN, updated '+new Date(E.updated).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' \u00b7 Refreshes every 15 minutes.';
+  drawUpd();
 }
 $('tpick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tsel=+b.dataset.id;who=TM[tsel].n;drawTeams();drawCard()}});
 
@@ -588,6 +590,26 @@ function drawOdds(){
   $('srows').innerHTML=SEEDS.slice().sort((a,b)=>w[b.id]-w[a.id]||a.seed-b.seed).map((t,i)=>{const p=w[t.id]/N;return `<button class="br" data-n="${esc(t.n)}"><span class="rk">${i+1}</span><span class="nm">${AV(t.n)}<span class="nt">${esc(t.n)}<span class="mv">${ord(t.seed)} seed · ${p>0&&p<1?(p*100).toFixed(1)+'% · ':''}${mu[t.id].toFixed(1)} a week</span></span></span><span class="track"><span class="fill${champ[2026]===t.n?' g':w[t.id]===mx?' top':''}" style="width:${(p>0?4+96*w[t.id]/mx:0).toFixed(1)}%"></span></span><span class="val">${odds(p)}</span></button>`}).join('');
 }
 $('fmt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fm=b.dataset.k;drawOdds();drawParlay();if(typeof drawFeed==='function')drawFeed()}});
+
+/* ESPN freshness + refresh */
+var refreshing=false,refreshMsg='';
+function drawUpd(){
+  const t=new Date(E.updated).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  const h=`From ESPN, updated ${t}${/\.$/.test(t)?'':'.'}${refreshMsg?' '+refreshMsg:''} <button type="button" data-refresh ${refreshing?'disabled':''}>${refreshing?'Refreshing…':'Refresh'}</button>`;
+  ['tupd','mxupd'].forEach(id=>{const el=$(id);if(el)el.innerHTML=h});
+}
+async function refreshEspn(){
+  const C=window.RB_CONFIG||{};if(refreshing||!C.url)return;
+  refreshing=true;refreshMsg='';drawUpd();
+  try{
+    const r=await fetch(C.url+'/functions/v1/espn-sync',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.anonKey},body:'{}'});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
+    await loadData();refreshMsg=j.skipped?'Already up to date.':'';
+  }catch(e){console.error(e);refreshMsg='Couldn’t reach ESPN, try again soon.'}
+  refreshing=false;drawUpd();
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))refreshEspn()});
 
 /* playoff bracket */
 function drawBracket(){
@@ -856,7 +878,7 @@ async function loadBoard(){if(!DB)return;
   drawWho();drawFeed();if(!$('gate').hidden)drawGate()}
 function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
-  try{drawBoard();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawFeed()}catch(e){console.error(e)}}
+  try{drawBoard();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed()}catch(e){console.error(e)}}
 async function loadData(){if(!DB)return;const {data,error}=await DB.from('league_data').select('id,data');if(error||!data)return;
   const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn');
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
@@ -879,7 +901,7 @@ async function initBets(){
   DB.channel('rb').on('postgres_changes',{event:'*',schema:'public',table:'bets'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'league_data'},()=>soon(loadData)).subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadData();loadBoard()}});
 }
-drawMatchups();drawBracket();setSv('table');setOv('odds');show(location.hash.slice(1));
+drawMatchups();drawBracket();drawUpd();setSv('table');setOv('odds');show(location.hash.slice(1));
 initBets();
 }
 </script>
