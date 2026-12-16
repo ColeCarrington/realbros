@@ -91,7 +91,6 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 
 <style>
 #seg{grid-template-columns:repeat(3,minmax(0,1fr))}#seg button{padding:0 6px;font-size:14px}
-.upd button{min-height:30px;font-size:13px;padding:0 12px;margin-left:6px;vertical-align:middle}
 .bk{margin-top:18px;max-width:560px}
 .bk-t{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px}.bk-t span{font-weight:400}
 .bk-l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bk-l.one{grid-template-columns:minmax(0,1fr);width:calc(50% - 6px);margin:0 auto}
@@ -591,26 +590,12 @@ function drawOdds(){
 }
 $('fmt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){fm=b.dataset.k;drawOdds();drawParlay();if(typeof drawFeed==='function')drawFeed()}});
 
-/* ESPN freshness + refresh */
-var refreshing=false,refreshMsg='';
+/* ESPN freshness */
 function drawUpd(){
   const t=new Date(E.updated).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
-  const h=`From ESPN, updated ${t}${/\.$/.test(t)?'':'.'}${refreshMsg?' '+refreshMsg:''} <button type="button" data-refresh ${refreshing?'disabled':''}>${refreshing?'Refreshing…':'Refresh'}</button>`;
-  ['tupd','mxupd'].forEach(id=>{const el=$(id);if(el)el.innerHTML=h});
+  const h=`From ESPN, updated ${t}${/\.$/.test(t)?'':'.'} Refreshes every 15 minutes.`;
+  ['tupd','mxupd'].forEach(id=>{const el=$(id);if(el)el.textContent=h});
 }
-async function refreshEspn(){
-  const C=window.RB_CONFIG||{};if(refreshing||!C.url)return;
-  refreshing=true;refreshMsg='';drawUpd();
-  try{
-    const r=await fetch(C.url+'/functions/v1/espn-sync',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.anonKey},body:'{}'});
-    const j=await r.json().catch(()=>({}));
-    if(!r.ok||!j.ok)throw new Error(j.error||('HTTP '+r.status));
-    await loadData();refreshMsg=j.skipped?'Already up to date.':'';
-  }catch(e){console.error(e);refreshMsg='Couldn’t reach ESPN, try again soon.'}
-  refreshing=false;drawUpd();
-}
-document.addEventListener('click',e=>{if(e.target.closest('[data-refresh]'))refreshEspn()});
-
 /* playoff bracket */
 function drawBracket(){
   const B=E.bracket||{},R=E.regWeeks||14,S=SEEDS.map(t=>t&&t.id);if(S.some(x=>!x))return;

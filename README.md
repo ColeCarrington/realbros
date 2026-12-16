@@ -4,7 +4,7 @@ The Real Bros fantasy league app: standings, matchups, manager pages and rivalri
 
 - Website: GitHub Pages (this repository)
 - Data and bet board: Supabase (free plan)
-- ESPN updates: a Supabase Edge Function (`supabase/functions/espn-sync`) run every 15 minutes by `supabase/cron.sql`, plus a Refresh button in the app. The GitHub Actions job (`.github/workflows/espn-sync.yml`) is a backup and the only thing that loads 2021 to 2025 history.
+- ESPN updates: a Supabase Edge Function (`supabase/functions/espn-sync`) run every 15 minutes by `supabase/cron.sql`. The GitHub Actions job (`.github/workflows/espn-sync.yml`) is a backup and the only thing that loads 2021 to 2025 history.
 
 ## Files
 
