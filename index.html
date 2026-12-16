@@ -515,12 +515,12 @@ fetch('img/players/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then
 const pslug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
 let tsel=(E.teams.find(t=>t.n==='Cole')||E.teams[0]).id;
 function drawTeams(){
-  $('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}</button>`).join('');
+  $('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}${rings(titles(t.n).length)}</button>`).join('');
   const t=TM[tsel],r=E.rosters[tsel]||[],g=wkGame(tsel),pj=projOf(tsel);
   const st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
   const opp=g?(g.h===tsel?g.a:g.h):null,wk=!g?'—':opp?'vs '+esc(TM[opp].n):'Bye';
   const row=(p,bench,cls)=>`<div class="pl${cls||''}"><i class="p-${String(p[1]).replace(/[^A-Z]/g,'')}">${esc(p[1])}</i><span>${HS.has(pslug(p[0]))?`<img class="hs" src="img/players/${pslug(p[0])}.jpg" alt="" loading="lazy">`:`<u class="hs ph" aria-hidden="true">${esc(String(p[0]).split(' ').map(w=>w[0]||'').join('').slice(0,2))}</u>`}<b class="pn">${esc(p[0])}</b>${!bench&&(p[2]===3||p[2]===23)?'<small>Flex</small>':''}</span><em>${p[3]!=null?Number(p[3]).toFixed(1):''}</em></div>`;
-  $('tcard').innerHTML=`<div class="tm-h" style="align-items:center;flex-wrap:nowrap">${AV(t.n,'lg')}<div><h3>${esc(t.t)}</h3><span style="color:var(--mut)">${esc(t.n)}</span></div></div>
+  $('tcard').innerHTML=`<div class="tm-h" style="align-items:center;flex-wrap:nowrap">${AV(t.n,'lg')}<div><h3>${esc(t.t)}</h3><span style="color:var(--mut)">${esc(t.n)}${rings(titles(t.n).length)}</span></div></div>
 <div class="tm-meta"><div><b>${t.w}–${t.l}</b><span>record</span></div><div><b>${ord(t.seed)}</b><span>${t.seed<=6?'playoff seed':'place, out of playoffs'}</span></div><div><b>${wk}</b><span>week ${E.week}</span></div><div><b>${pj!=null?pj.toFixed(1):'—'}</b><span>ESPN projection</span></div></div>
 <div class="ros"><div><h4>Starting lineup${r.some(p=>p[3]!=null)?' \u00b7 projected points':''}</h4>${st.map(p=>row(p)).join('')}</div><div><h4>Bench</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4>Injured reserve</h4>'+ir.map(p=>row(p,1,' ir')).join(''):''}</div></div>`;
   $('tupd').textContent='Rosters and projections from ESPN, updated '+new Date(E.updated).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' \u00b7 Refreshes every 15 minutes.';
