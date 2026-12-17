@@ -397,7 +397,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .pc.empty{background:none;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
 .av.bye{display:grid;place-items:center;width:46px;height:46px;font:700 11px system-ui,sans-serif;color:var(--mut);background:var(--turf2);border:1px dashed var(--line)}.sbye .sbnm{order:3}.sbye{align-self:start}
 .pct{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.pc.r .pct{flex-direction:row-reverse}
-.pct .hs{width:42px;height:42px}
+.pct .hs{width:42px;height:42px}.pc.r .hw .rk{left:auto;right:-8px}
 .pcp{text-align:right}.pc.r .pcp{text-align:left}
 .pcp b{display:block;font-family:"Saira Condensed",sans-serif;font-size:24px;line-height:1}.pcp .dash{color:var(--mut)}
 .pcp small{display:block;font-size:11px;color:var(--mut)}
@@ -800,8 +800,8 @@ function drawMatchups(){
 function drawMxStarters(){
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;
   const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1];
-    return `<div class="pc tap${right?' r':''}" data-pid="${p[5]||''}"><div class="pct">${headshot(p[0])}<div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
-<div class="pcn">${right?`<i>${esc(p[1])}${p[4]?p[4]:''}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}${p[4]?p[4]:''}</i>`}</div>${lv.state==='live'?'<span class="live">Live</span>':''}<div class="pcl">${esc(lv.line||sl)}</div></div>`};
+    return `<div class="pc tap${right?' r':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
+<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div>${lv.state==='live'?'<span class="live">Live</span>':''}<div class="pcl">${esc(lv.line||sl)}</div></div>`};
   const L=starters(g.h),R=g.a?starters(g.a):[],n=Math.max(L.length,R.length);
   const rows=Array.from({length:n},(_,i)=>`<div class="sr"><span class="srs">${SLOT[(L[i]||R[i])[2]]||''}</span>${pc(L[i])}${pc(R[i],1)}</div>`).join('');
   const bench=id=>id?(E.rosters[id]||[]).filter(p=>p[2]===20):[];
