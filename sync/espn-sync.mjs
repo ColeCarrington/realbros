@@ -93,7 +93,7 @@ async function current() {
       rosters[t.id] = (t.roster?.entries || []).map(e => {
         const pl = e.playerPoolEntry?.player || {};
         const pr = (pl.stats || []).find(s => s.scoringPeriodId === W && s.statSourceId === 1 && s.statSplitTypeId === 1);
-        return [pl.fullName || 'Unknown', POS[pl.defaultPositionId] || '?', e.lineupSlotId, pr ? round2(pr.appliedTotal) : null];
+        return [pl.fullName || 'Unknown', POS[pl.defaultPositionId] || '?', e.lineupSlotId, pr ? round2(pr.appliedTotal) : null, e.playerPoolEntry?.ratings?.['0']?.positionalRanking || null];
       });
     }
   } catch (e) { console.warn('Rosters skipped:', e.message); }
