@@ -331,6 +331,9 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <h3 style="margin:30px 0 0;font-size:18px">Ledger</h3>
 <p class="sub" style="font-size:14px;margin:4px 0 0">Net winnings from settled bets.</p>
 <div class="ledger" id="ledger"></div>
+<h3 style="margin:30px 0 0;font-size:18px">Best pickers</h3>
+<p class="sub" style="font-size:14px;margin:4px 0 0">Right and wrong calls in the weekly matchup picks on the Matchups tab.</p>
+<div class="pickers" id="pickers"></div>
 </div></section>
 
 <style>
@@ -371,9 +374,20 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sbsc small{display:block;font-size:12px;color:var(--mut)}
 .sbnm{grid-column:1/-1;min-width:0}.sbt.r .sbnm{text-align:right;order:3}
 .sbnm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbnm small{font-size:12px;color:var(--mut)}
-.sbbar{grid-column:1/-1;height:5px;border-radius:9px;background:var(--line);overflow:hidden;order:4}.sbbar i{display:block;height:100%;background:var(--turf);border-radius:9px}
-.sbt.r .sbbar{direction:rtl}.sbt.r .sbbar i{background:var(--mut)}
-.sbp{grid-column:1/-1;font-size:11px;color:var(--mut);order:5}.sbt.r .sbp{text-align:right}
+.pdots{grid-column:1/-1;display:flex;align-items:center;gap:8px;order:4;margin-top:4px}.sbt.r .pdots{flex-direction:row-reverse}
+.pdots span{display:flex;gap:3px;flex-wrap:wrap}.pdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.pdots i.live{background:var(--turf);animation:pdp 1.2s ease-in-out infinite}.pdots i.final,.pdots i.bye{background:var(--ink)}
+@keyframes pdp{50%{opacity:.35;transform:scale(.8)}}
+.pdots small{font-size:11px;color:var(--mut);white-space:nowrap}
+.poll{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pbtn{min-height:40px;border-radius:10px;border:1px solid var(--turf);background:var(--bg)!important;color:var(--turf)!important;font-weight:700;font-size:14px;padding:0 8px}
+.pbtn.on{background:var(--turf)!important;color:#fff!important}.pbtn.wide{width:100%}
+.pbar{height:8px;border-radius:9px;background:var(--mut);overflow:hidden}.pbar i{display:block;height:100%;background:var(--turf)}
+.pl2{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px;color:var(--mut)}.pl2 b{color:var(--ink);font-weight:600}
+.pclose{display:block;margin-top:6px;font-size:11px;color:var(--mut);text-align:center}
+.pickers div{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.pickers span{width:1.4em;color:var(--mut);font-size:13px}
+.pickers .av{width:30px;height:30px}.pickers b{flex:1;font-weight:600}.pickers em{font-style:normal;font-family:"Saira Condensed",sans-serif;font-size:19px}.pickers small{width:3em;text-align:right;color:var(--mut);font-size:12px}
 .dots{display:flex;justify-content:center;gap:6px;margin:8px 0 2px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--turf)}
 .sth{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);margin:22px 0 8px}
 /* side-by-side player cards */
@@ -774,11 +788,11 @@ function drawMatchups(){
   if(!gs.length){$('mx').innerHTML='<p class="sub">No games this week.</p>';return}
   if(mxSel==null||!gs.some(g=>g.h===mxSel))mxSel=gs[0].h;
   const wp=g=>g.win?(g.win===g.h?1:0):Phi((mean(g.h)-mean(g.a))/(sd*Math.SQRT2));
-  const side=(id,pts,pj,p,right)=>`<div class="sbt${right?' r':''}"><span class="sbav">${AV(TM[id].n)}<em>${TM[id].seed}</em></span><div class="sbsc"><b>${dec(pts)}</b><small>${pj!=null?pj.toFixed(2):''}</small></div><div class="sbnm"><b>${esc(TM[id].t)}</b><small>${esc(TM[id].n)} · ${TM[id].w}–${TM[id].l}</small></div>${p!=null?`<div class="sbbar"><i style="width:${Math.round(p*100)}%"></i></div><small class="sbp">${Math.round(p*100)}% to win</small>`:''}</div>`;
+  const side=(id,pts,pj,p,right)=>`<div class="sbt${right?' r':''}"><span class="sbav">${AV(TM[id].n)}<em>${TM[id].seed}</em></span><div class="sbsc"><b>${dec(pts)}</b><small>${pj!=null?pj.toFixed(2):''}</small></div><div class="sbnm"><b>${esc(TM[id].t)}</b><small>${esc(TM[id].n)} · ${TM[id].w}–${TM[id].l}</small></div>${dotsHTML(id)}</div>`;
   const byeSide=`<div class="sbt r sbye"><div class="sbsc"></div><span class="sbav"><span class="av bye">BYE</span></span><div class="sbnm"><b>No opponent</b><small>Bye week</small></div></div>`;
   const card=g=>{const mine=g.h===me||g.a===me;
     if(!g.a)return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup · ':''}Bye</span><div class="sbs">${side(g.h,g.hs||0,g.hp,null)}<span class="sbvs">vs</span>${byeSide}</div></div>`;
-    const p=wp(g);return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup':g.tier==='W'?'Playoffs':'Consolation'}${g.win?' · Final':''}</span><div class="sbs">${side(g.h,g.hs||0,g.hp,p)}<span class="sbvs">vs</span>${side(g.a,g.as||0,g.ap,1-p,1)}</div></div>`};
+    const p=wp(g);return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup':g.tier==='W'?'Playoffs':'Consolation'}${g.win?' · Final':''}</span><div class="sbs">${side(g.h,g.hs||0,g.hp,p)}<span class="sbvs">vs</span>${side(g.a,g.as||0,g.ap,1-p,1)}</div>${pollHTML(g)}</div>`};
   $('mx').innerHTML=`<div class="sb" id="sbx">${gs.map(card).join('')}</div><div class="dots">${gs.map(x=>`<i class="${x.h===mxSel?'on':''}"></i>`).join('')}</div><div id="mxs"></div>`;
   drawMxStarters();
   const x=$('sbx'),idx=gs.findIndex(g=>g.h===mxSel);if(idx>0)x.scrollLeft=x.children[idx].offsetLeft-x.offsetLeft;
@@ -795,6 +809,46 @@ function drawMxStarters(){
   const brows=Array.from({length:bn},(_,i)=>`<div class="sr"><span class="srs">BN</span>${pc(bl[i])}${pc(br[i],1)}</div>`).join('');
   $('mxs').innerHTML=`<h3 class="sth">Starters</h3>${rows}${bn?`<h3 class="sth">Bench</h3>${brows}`:''}`;
 }
+
+/* players-left dots + league picks poll */
+let PICKS=[],PICKS_OK=false,repick=null;
+const SEASON=2026;
+function dotsHTML(id){const st=starters(id);if(!st.length)return '';const ss=st.map(p=>liveOf(p).state),left=ss.filter(x=>x==='pre'||x==='live').length;
+  return `<div class="pdots"><span>${ss.map(x=>`<i class="${x}"></i>`).join('')}</span><small>${left?left+' left':'All done'}</small></div>`}
+function lockMs(){if(!LOGS||!LOGS.cur||LOGS.through!==E.week)return null;const t=Object.values(LOGS.cur).map(c=>+c[2]).filter(x=>x>0);return t.length?Math.min(...t):null}
+const picksLocked=()=>{const l=lockMs();return l!=null&&Date.now()>=l};
+function pollHTML(g){
+  if(!PICKS_OK||!g.a)return '';
+  const v=PICKS.filter(x=>x.season===SEASON&&x.week===E.week&&x.game===g.h),nh=v.filter(x=>x.pick===g.h).length,na=v.length-nh;
+  let me=null;try{me=uid&&PL[uid]?uid:null}catch(e){}const mine=me&&v.find(x=>x.by===me),lk=picksLocked(),l=lockMs();
+  const closes=l&&!lk?`<small class="pclose">Picks close ${kick(l)}</small>`:'';
+  if(!lk&&(!mine||repick===g.h)){
+    if(!me)return `<div class="poll"><button class="pbtn wide" data-signin>Sign in to make your pick</button>${closes}</div>`;
+    return `<div class="poll"><div class="pbtns"><button class="pbtn${mine&&mine.pick===g.h?' on':''}" data-pick="${g.h}" data-game="${g.h}">Pick ${esc(TM[g.h].n)}</button><button class="pbtn${mine&&mine.pick===g.a?' on':''}" data-pick="${g.a}" data-game="${g.h}">Pick ${esc(TM[g.a].n)}</button></div>${closes}</div>`}
+  const tot=v.length,ph=tot?nh/tot:.5;
+  let label=tot?`League picks ${nh}–${na}`:'No picks';
+  if(g.win&&tot){const right=v.filter(x=>x.pick===g.win).length;label=(right*2>=tot?'League called it':'Upset')+` · ${right} of ${tot} right`}
+  const you=mine?`You picked ${esc(TM[mine.pick].n)}${mine&&g.win?(mine.pick===g.win?' ✓':' ✗'):''}${!lk?` · <button class="lnk" data-repick="${g.h}">change</button>`:''}`:(lk?'Picks closed':'');
+  return `<div class="poll"><div class="pbar"><i style="width:${(ph*100).toFixed(1)}%"></i></div><div class="pl2"><b>${label}</b><span>${you}</span></div>${closes}</div>`}
+async function castPick(game,pick){if(!DB)return;
+  const {error}=await DB.rpc('cast_pick',{p_season:SEASON,p_week:E.week,p_game:+game,p_pick:+pick});
+  if(error){alert(/closed/.test(error.message)?'Picks are closed for this week.':/sign in/.test(error.message)?'Sign in to vote.':'Couldn’t save your pick. Try again.');return}
+  PICKS=PICKS.filter(x=>!(x.season===SEASON&&x.week===E.week&&x.game===+game&&x.by===uid)).concat([{season:SEASON,week:E.week,game:+game,by:uid,pick:+pick}]);
+  repick=null;drawMatchups();drawPickers()}
+async function loadPicks(){if(!DB)return;const {data,error}=await DB.from('picks').select('season,week,game,by,pick').eq('season',SEASON);
+  if(error){PICKS_OK=false;return}PICKS_OK=true;PICKS=data;try{drawMatchups();drawPickers()}catch(e){}}
+function drawPickers(){const el=$('pickers');if(!el)return;
+  if(!PICKS_OK){el.innerHTML='<p class="sub" style="font-size:14px">Picks start this week.</p>';return}
+  const winOf={};
+  (H2H_HIST||[]).filter(r=>r[0]===SEASON).forEach(r=>{const h=E.teams.find(t=>t.n===r[2]),a=E.teams.find(t=>t.n===r[4]);if(h&&a)winOf[r[1]+':'+h.id]=r[3]>r[5]?h.id:a.id});
+  E.games.forEach(g=>{if(g.win)winOf[g.wk+':'+g.h]=g.win});
+  const by={};PICKS.forEach(x=>{const w=winOf[x.week+':'+x.game];if(w==null)return;const b=by[x.by]||(by[x.by]={r:0,n:0});b.n++;if(x.pick===w)b.r++});
+  const rows=Object.entries(by).sort((a,b)=>b[1].r-a[1].r||(b[1].r/b[1].n)-(a[1].r/a[1].n));
+  el.innerHTML=rows.length?rows.map(([k,b],i)=>`<div><span>${i+1}</span>${pAv(k)}<b>${esc(pName(k))}</b><em>${b.r}–${b.n-b.r}</em><small>${Math.round(b.r/b.n*100)}%</small></div>`).join(''):'<p class="sub" style="font-size:14px">No results yet. The board fills in as picked games finish.</p>'}
+$('mx').addEventListener('click',e=>{
+  const b=e.target.closest('[data-pick]');if(b){b.disabled=true;castPick(b.dataset.game,b.dataset.pick);return}
+  if(e.target.closest('[data-signin]')){openGate();return}
+  const r=e.target.closest('[data-repick]');if(r){repick=+r.dataset.repick;drawMatchups()}});
 let mxT=null;
 $('mx').addEventListener('scroll',e=>{if(e.target.id!=='sbx')return;const x=e.target;clearTimeout(mxT);mxT=setTimeout(()=>{
   const w=x.firstElementChild?x.firstElementChild.offsetWidth+12:1,k=Math.max(0,Math.min(x.children.length-1,Math.round(x.scrollLeft/w)));
@@ -1100,7 +1154,7 @@ async function loadBoard(){if(!DB)return;
   const [p,b,c]=await Promise.all([DB.from('profiles').select('id,kind,name,claimed,uid'),DB.from('bets').select('*').order('at',{ascending:false}).limit(150),DB.from('chat').select('*').order('at',{ascending:false}).limit(150)]);
   if(!p.error){PL={};let mine=null;p.data.forEach(r=>{PL[r.id]={role:r.kind,team:r.kind==='m'?r.name:null,name:r.name,claimed:r.claimed};if(r.uid&&r.uid===SUID)mine=r.id});uid=mine}
   if(!b.error)BETS=b.data.map(mapRow);if(!c.error)CHAT=c.data.map(mapRow);
-  drawWho();drawFeed();if(!$('gate').hidden)drawGate();
+  drawWho();drawFeed();if(!$('gate').hidden)drawGate();loadPicks();
   const me=myTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}}
 function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
@@ -1124,7 +1178,7 @@ async function initBets(){
   try{let {data:{session}}=await DB.auth.getSession();if(!session){const r=await DB.auth.signInAnonymously();if(r.error)throw r.error;session=r.data.session}SUID=session.user.id}catch(e){console.error(e);DB=null;drawWho();drawFeed();return}
   await loadBoard();
   if(!uid&&!lsg('rb-browse'))openGate();
-  DB.channel('rb').on('postgres_changes',{event:'*',schema:'public',table:'bets'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'league_data'},()=>soon(loadData)).subscribe();
+  DB.channel('rb').on('postgres_changes',{event:'*',schema:'public',table:'bets'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'league_data'},()=>soon(loadData)).on('postgres_changes',{event:'*',schema:'public',table:'picks'},()=>soon(loadPicks)).subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadData();loadBoard()}});
 }
 drawMatchups();drawBracket();drawUpd();setSv('table');setOv('odds');show(location.hash.slice(1));
