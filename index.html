@@ -498,6 +498,7 @@ function show(v){
 }
 function go(v){if(location.hash==='#'+v)show(v);else location.hash=v}
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
+$('tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.t==='managers')toMine()});
 function open(n){who=n;const t=E.teams.find(x=>x.n===n);if(t)tsel=t.id;drawTeams();drawCard();go('managers')}
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){who=b.dataset.n;drawCard()}});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('.br');if(b)open(b.dataset.n)});
@@ -624,14 +625,16 @@ $('bk').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');
 /* matchups */
 const shortN=n=>{if(/D\/ST$/.test(n))return n.replace(' D/ST',' D');const p=n.split(' ');return p.length>1?p[0][0]+'. '+p.slice(1).join(' '):n};
 const starters=id=>(E.rosters[id]||[]).filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2]));
+function myTeam(){const p=uid&&PL[uid];if(!p||p.role!=='m')return null;const t=E.teams.find(x=>x.n===p.team);return t?t.id:null}
+function toMine(){const me=myTeam();if(!me)return false;tsel=me;who=TM[me].n;drawTeams();drawCard();return true}
 function drawMatchups(){
   const sd=+$('sd').value,gs=E.games.filter(g=>g.wk===E.week).sort((a,b)=>(a.tier===b.tier?0:a.tier==='W'?-1:1)||(TM[a.h].seed-TM[b.h].seed));
   $('mxh').textContent=`Week ${E.week} matchups`;
   const side=(id,pj,pts,live)=>`<button class="mx-t" data-n="${esc(TM[id].n)}">${AV(TM[id].n)}<b>${esc(TM[id].n)}</b><small>${esc(TM[id].t)}<br>${TM[id].seed<=6?ord(TM[id].seed)+' seed':TM[id].w+'–'+TM[id].l}</small><span class="pts">${live?pts.toFixed(1):pj!=null?pj.toFixed(1):'—'}</span><small>${live?'proj '+(pj!=null?pj.toFixed(1):'—'):'projected'}</small></button>`;
-  const byes=gs.filter(g=>!g.a),games=gs.filter(g=>g.a);
+  const me=myTeam(),mine=me?gs.find(g=>g.a&&(g.h===me||g.a===me)):null;
+  const byes=gs.filter(g=>!g.a),games=gs.filter(g=>g.a&&g!==mine);
   const byeCard=byes.length?`<div class="mx"><h4 style="text-align:center">Byes this week</h4><div class="mx-h" style="grid-template-columns:repeat(${byes.length},minmax(0,1fr))">${byes.map(g=>side(g.h,g.hp,g.hs||0,false)).join('')}</div></div>`:'';
-  $('mx').innerHTML=games.map((g,k)=>{
-    const head=k===0||games[k-1].tier!==g.tier?`<h3 style="font-size:15px;margin:26px 0 0;color:var(--mut)">${g.tier==='W'?'Playoffs':'Consolation'}</h3>`:'';
+  const card=g=>{
     const live=(g.hs||0)+(g.as||0)>0;
     let wpH=null;
     if(g.tier==='W'&&!g.win){const d=mean(g.h)-mean(g.a);wpH=Phi(d/(sd*Math.SQRT2))}
@@ -640,8 +643,12 @@ function drawMatchups(){
       return `<div class="mx-r"><span>${l?esc(shortN(l[0])):''}</span><em class="${lp!=null&&rp!=null&&lp>rp?'hi':''}">${lp!=null?lp.toFixed(1):''}</em><i class="${cls}">${lab}</i><em class="${lp!=null&&rp!=null&&rp>lp?'hi':''}">${rp!=null?rp.toFixed(1):''}</em><span>${r?esc(shortN(r[0])):''}</span></div>`}).join('');
     const res=g.win?`<p class="sub" style="text-align:center;margin:10px 0 0">Final · ${esc(TM[g.win].n)} wins</p>`:'';
     const wp=wpH!=null?`<div class="wp"><i style="width:${(wpH*100).toFixed(1)}%"></i><i style="width:${(100-wpH*100).toFixed(1)}%"></i></div><div class="wpl"><span>${Math.round(wpH*100)}% to win</span><span>${Math.round(100-wpH*100)}%</span></div>`:'';
+    return `<div class="mx"><div class="mx-h">${side(g.h,g.hp,g.hs||0,live)}<div class="mx-vs">vs</div>${side(g.a,g.ap,g.as||0,live)}</div>${wp}${res}${rows}</div>`};
+  const top=mine?`<h3 style="font-size:15px;margin:26px 0 0;color:var(--mut)">Your matchup</h3>`+card(mine):'';
+  $('mx').innerHTML=top+games.map((g,k)=>{
+    const head=k===0||games[k-1].tier!==g.tier?`<h3 style="font-size:15px;margin:26px 0 0;color:var(--mut)">${g.tier==='W'?'Playoffs':'Consolation'}</h3>`:'';
     const tail=g.tier==='W'&&(k===games.length-1||games[k+1].tier!=='W')?byeCard:'';
-    return head+`<div class="mx"><div class="mx-h">${side(g.h,g.hp,g.hs||0,live)}<div class="mx-vs">vs</div>${side(g.a,g.ap,g.as||0,live)}</div>${wp}${res}${rows}</div>`+tail;
+    return head+card(g)+tail;
   }).join('')+(games.some(g=>g.tier==='W')?'':byeCard);
 }
 $('mx').addEventListener('click',e=>{const b=e.target.closest('.mx-t');if(b)open(b.dataset.n)});
@@ -856,11 +863,13 @@ async function sendChat(){const t=($('chatin').value||'').trim().slice(0,280);if
 $('chatsend').addEventListener('click',sendChat);
 $('chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 function mapRow(r){return {...r,_id:r.id,at:Date.parse(r.at)||0}}
+let meSeen=null;
 async function loadBoard(){if(!DB)return;
   const [p,b,c]=await Promise.all([DB.from('profiles').select('id,kind,name,claimed,uid'),DB.from('bets').select('*').order('at',{ascending:false}).limit(150),DB.from('chat').select('*').order('at',{ascending:false}).limit(150)]);
   if(!p.error){PL={};let mine=null;p.data.forEach(r=>{PL[r.id]={role:r.kind,team:r.kind==='m'?r.name:null,name:r.name,claimed:r.claimed};if(r.uid&&r.uid===SUID)mine=r.id});uid=mine}
   if(!b.error)BETS=b.data.map(mapRow);if(!c.error)CHAT=c.data.map(mapRow);
-  drawWho();drawFeed();if(!$('gate').hidden)drawGate()}
+  drawWho();drawFeed();if(!$('gate').hidden)drawGate();
+  const me=myTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}}
 function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed()}catch(e){console.error(e)}}
