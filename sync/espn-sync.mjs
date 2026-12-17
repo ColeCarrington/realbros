@@ -54,14 +54,16 @@ async function gameLogs(ids, W) {
   const base = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${SEASON}`;
   const hdr = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 realbros-sync' };
   const sch = await (await fetch(`${base}?view=proTeamSchedules_wl`, { headers: hdr })).json();
+  const byes = {};
   const abbr = {}, games = {};
   for (const t of sch.settings?.proTeams || []) {
     abbr[t.id] = t.abbrev;
+    byes[t.id] = t.byeWeek || 0;
     games[t.id] = {};
     for (const [wk, gs] of Object.entries(t.proGamesByScoringPeriod || {})) {
       const g = gs[0]; if (!g) continue;
       const home = g.homeProTeamId === t.id;
-      games[t.id][wk] = [home ? g.awayProTeamId : g.homeProTeamId, home ? 1 : 0];
+      games[t.id][wk] = [home ? g.awayProTeamId : g.homeProTeamId, home ? 1 : 0, g.date || 0];
     }
   }
   let LAST = W;
@@ -88,9 +90,11 @@ async function gameLogs(ids, W) {
       if (!s) { g.push([w, gm[0], gm[1], null]); continue; }       // no stats (did not play, or not yet)
       g.push([w, gm[0], gm[1], round2(s.appliedTotal ?? 0), LOG_STATS.map(k => round2(s.stats?.[k] ?? 0))]);
     }
-    players[pl.id] = { n: pl.fullName, pos: POS[pl.defaultPositionId] || '?', tm: abbr[team] || '', g };
+    players[pl.id] = { n: pl.fullName, pos: POS[pl.defaultPositionId] || '?', tm: abbr[team] || '', tid: team, bye: byes[team] || 0, inj: pl.injuryStatus || (pl.injured ? 'INJURED' : 'ACTIVE'), own: round2(pl.ownership?.percentOwned ?? null), st: round2(pl.ownership?.percentStarted ?? null), g };
   }
-  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, players };
+  const cur = {};
+  for (const [tid, gs] of Object.entries(games)) if (gs[W]) cur[+tid] = gs[W];
+  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, cur, players };
 }
 
 async function current() {
