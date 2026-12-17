@@ -375,7 +375,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sbnm{grid-column:1/-1;min-width:0}.sbt.r .sbnm{text-align:right;order:3}
 .sbnm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbnm small{font-size:12px;color:var(--mut)}
 .pdots{grid-column:1/-1;display:flex;align-items:center;gap:8px;order:4;margin-top:4px}.sbt.r .pdots{flex-direction:row-reverse}
-.pdots span{display:flex;gap:3px;flex-wrap:wrap}.pdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.pdots span{display:flex;gap:4px;flex-wrap:nowrap}.pdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .pdots i.live{background:var(--turf);animation:pdp 1.2s ease-in-out infinite}.pdots i.final,.pdots i.bye{background:var(--ink)}
 @keyframes pdp{50%{opacity:.35;transform:scale(.8)}}
 .pdots small{font-size:11px;color:var(--mut);white-space:nowrap}
@@ -814,7 +814,7 @@ function drawMxStarters(){
 let PICKS=[],PICKS_OK=false,repick=null;
 const SEASON=2026;
 function dotsHTML(id){const st=starters(id);if(!st.length)return '';const ss=st.map(p=>liveOf(p).state),left=ss.filter(x=>x==='pre'||x==='live').length;
-  return `<div class="pdots"><span>${ss.map(x=>`<i class="${x}"></i>`).join('')}</span><small>${left?left+' left':'All done'}</small></div>`}
+  return `<div class="pdots" role="img" aria-label="${left?left+' players left to play':'All players done'}"><span>${ss.map(x=>`<i class="${x}"></i>`).join('')}</span></div>`}
 function lockMs(){if(!LOGS||!LOGS.cur||LOGS.through!==E.week)return null;const t=Object.values(LOGS.cur).map(c=>+c[2]).filter(x=>x>0);return t.length?Math.min(...t):null}
 const picksLocked=()=>{const l=lockMs();return l!=null&&Date.now()>=l};
 function pollHTML(g){
