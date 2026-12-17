@@ -801,7 +801,7 @@ function drawMxStarters(){
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;
   const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1];
     return `<div class="pc tap${right?' r':''}" data-pid="${p[5]||''}"><div class="pct">${headshot(p[0])}<div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
-<div class="pcn"><b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}${p[4]?p[4]:''}</i></div>${lv.state==='live'?'<span class="live">Live</span>':''}<div class="pcl">${esc(lv.line||sl)}</div></div>`};
+<div class="pcn">${right?`<i>${esc(p[1])}${p[4]?p[4]:''}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}${p[4]?p[4]:''}</i>`}</div>${lv.state==='live'?'<span class="live">Live</span>':''}<div class="pcl">${esc(lv.line||sl)}</div></div>`};
   const L=starters(g.h),R=g.a?starters(g.a):[],n=Math.max(L.length,R.length);
   const rows=Array.from({length:n},(_,i)=>`<div class="sr"><span class="srs">${SLOT[(L[i]||R[i])[2]]||''}</span>${pc(L[i])}${pc(R[i],1)}</div>`).join('');
   const bench=id=>id?(E.rosters[id]||[]).filter(p=>p[2]===20):[];
