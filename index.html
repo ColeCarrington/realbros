@@ -345,15 +345,16 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .plog .gh .hs{width:52px;height:52px}.plog .gh .hw .rk{top:-4px;left:-6px}
 .plog .gh h3{margin:0;font-size:19px;line-height:1.2}.plog .gh small{color:var(--mut);font-size:13px}
 .plog .gx{margin-left:auto;min-width:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:var(--turf2);color:var(--ink);font-size:18px;padding:0}
-.plog .gb{overflow:auto;-webkit-overflow-scrolling:touch;padding:0 10px}
-.plog table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-.plog th{position:sticky;top:0;background:var(--bg);font-size:10.5px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.02em;padding:10px 4px 6px;text-align:right;white-space:nowrap}
-.plog td{padding:9px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.plog .gb{overflow:auto;-webkit-overflow-scrolling:touch;padding:0}
+.plog table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
+.plog th{position:sticky;top:0;z-index:1;background:var(--bg);font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:12px 10px 8px;text-align:right;white-space:nowrap}
+.plog td{padding:15px 10px;text-align:right;white-space:nowrap;color:var(--mut)}
+.plog tbody tr:nth-child(odd) td{background:var(--turf2)}
 .plog th:nth-child(-n+2),.plog td:nth-child(-n+2){text-align:left}
-.plog td.op{color:var(--mut)}.plog td.pt{font-weight:700}
-.plog tr.bye td{color:var(--mut);font-style:italic}
-.plog tfoot td{border-top:2px solid var(--ink);font-weight:700;padding-top:11px}
-.plog tfoot tr.avg td{border-top:0;font-weight:400;color:var(--mut);padding-top:2px}
+.plog td.op{color:var(--mut)}.plog td.pt{color:var(--ink);font-weight:700;font-size:17px}
+.plog tr.bye td,.plog tr.fut td{color:var(--mut)}.plog tr.bye td.pt,.plog tr.fut td.pt{color:var(--mut);font-weight:400}
+.plog tfoot td{border-top:2px solid var(--ink);color:var(--ink);font-weight:700;padding-top:14px;padding-bottom:6px}
+.plog tfoot tr.avg td{border-top:0;font-weight:400;color:var(--mut);padding-top:4px;padding-bottom:14px;font-size:14px}.plog tfoot tr.avg td.pt{font-size:14px;color:var(--mut);font-weight:600}
 .plog .gn{color:var(--mut);font-size:13px;padding:18px 6px;text-align:center}
 .tap{cursor:pointer}
 
@@ -680,7 +681,7 @@ function drawMatchups(){
 
 /* player game logs */
 let LOGS=null;
-const LCOL={QB:[['C/A',[1,0]],['Yds',3],['TD',4],['Int',20],['Rush',24],['RTD',25]],RB:[['Car',23],['Yds',24],['TD',25],['Rec',53],['RecYd',42],['RecTD',43]],WR:[['Tgt',58],['Rec',53],['Yds',42],['TD',43],['Rush',24]],TE:[['Tgt',58],['Rec',53],['Yds',42],['TD',43]],K:[['FG',[83,84]],['XP',[86,87]]],'D/ST':[['Sack',99],['Int',95],['FR',96],['PA',120]]};
+const LCOL={QB:[['Yds',3],['TD',4],['Int',20],['Rush',24]],RB:[['Rush',24],['Rec',53],['RecYd',42],['TD',{sum:[25,43]}]],WR:[['Rec',53],['Yds',42],['TD',43],['Tgt',58]],TE:[['Rec',53],['Yds',42],['TD',43],['Tgt',58]],K:[['FG',[83,84]],['XP',[86,87]]],'D/ST':[['Sack',99],['Int',95],['FR',96],['PA',120]]};
 const nf=v=>Number.isInteger(v)?String(v):v.toFixed(1);
 function openLog(pid,fb){
   const L=LOGS&&LOGS.players&&LOGS.players[pid],rp=Object.values(E.rosters).flat().find(p=>String(p[5])===String(pid))||fb||[];
@@ -689,19 +690,19 @@ function openLog(pid,fb){
   $('glh').innerHTML=`<span class="hw">${img}${rk?`<sup class="rk">${rk}</sup>`:''}</span><div><h3 id="gltitle">${esc(name)}</h3><small>${esc(pos)}${L&&L.tm?' · '+esc(L.tm):''}${rk?` · ${esc(pos)}${rk} this season`:''}</small></div><button class="gx" id="glx" aria-label="Close">✕</button>`;
   if(!L){$('glb').innerHTML=`<p class="gn">Game log not loaded yet. It fills in on the next ESPN sync.</p>`}
   else{
-    const cols=LCOL[pos]||[],ix=k=>LOGS.stats.indexOf(k),val=(st,k)=>Array.isArray(k)?k.map(x=>st[ix(x)]||0):(st[ix(k)]||0);
+    const cols=LCOL[pos]||[],ix=k=>LOGS.stats.indexOf(k),val=(st,k)=>k.sum?k.sum.reduce((a,x)=>a+(st[ix(x)]||0),0):Array.isArray(k)?k.map(x=>st[ix(x)]||0):(st[ix(k)]||0);
     const cell=v=>Array.isArray(v)?v.map(nf).join('/'):nf(v);
     const tot=cols.map(c=>Array.isArray(c[1])?c[1].map(()=>0):0);let tp=0,gp=0;
     const rows=L.g.map(g=>{
-      if(g[1]==null)return `<tr class="bye"><td>${g[0]}</td><td colspan="${cols.length+2}">Bye</td></tr>`;
-      const op=(g[2]?'vs ':'@')+esc(LOGS.teams[g[1]]||'');
-      if(g[3]==null)return `<tr><td>${g[0]}</td><td class="op">${op}</td>${cols.map(()=>'<td>—</td>').join('')}<td class="pt">—</td></tr>`;
+      if(g[1]==null)return `<tr class="bye"><td>${g[0]}</td><td class="op">BYE</td><td class="pt">-</td>${cols.map(()=>'<td>-</td>').join('')}</tr>`;
+      const op=(g[2]?'':'@')+esc(LOGS.teams[g[1]]||'');
+      if(g[3]==null)return `<tr class="${g[0]>(LOGS.through||0)||g[0]===LOGS.through?'fut':''}"><td>${g[0]}</td><td class="op">${op}</td><td class="pt">-</td>${cols.map(()=>'<td>-</td>').join('')}</tr>`;
       gp++;tp+=g[3];
       const vs=cols.map((c,i)=>{const v=val(g[4],c[1]);if(Array.isArray(v))v.forEach((x,j)=>tot[i][j]+=x);else tot[i]+=v;return v});
-      return `<tr><td>${g[0]}</td><td class="op">${op}</td>${vs.map(v=>`<td>${cell(v)}</td>`).join('')}<td class="pt">${g[3].toFixed(1)}</td></tr>`}).join('');
-    $('glb').innerHTML=`<table><thead><tr><th>Wk</th><th>Opp</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}<th>Pts</th></tr></thead><tbody>${rows}</tbody>
-<tfoot><tr><td colspan="2">Totals · ${gp} G</td>${tot.map(v=>`<td>${cell(Array.isArray(v)?v.map(x=>Math.round(x*10)/10):Math.round(v*10)/10)}</td>`).join('')}<td class="pt">${tp.toFixed(1)}</td></tr>
-<tr class="avg"><td colspan="${cols.length+2}">Average per game</td><td class="pt" style="text-align:right">${gp?(tp/gp).toFixed(1):'—'}</td></tr></tfoot></table>`}
+      return `<tr><td>${g[0]}</td><td class="op">${op}</td><td class="pt">${nf(Math.round(g[3]*100)/100)}</td>${vs.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
+    $('glb').innerHTML=`<table><thead><tr><th>Wk</th><th>Opp</th><th>Pts</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>
+<tfoot><tr><td colspan="2">Total · ${gp} G</td><td class="pt">${tp.toFixed(1)}</td>${tot.map(v=>`<td>${cell(Array.isArray(v)?v.map(x=>Math.round(x*10)/10):Math.round(v*10)/10)}</td>`).join('')}</tr>
+<tr class="avg"><td colspan="2">Per game</td><td class="pt">${gp?(tp/gp).toFixed(1):'-'}</td>${tot.map(v=>`<td>${gp?(Array.isArray(v)?v.map(x=>(x/gp).toFixed(1)).join('/'):(v/gp).toFixed(1)):'-'}</td>`).join('')}</tr></tfoot></table>`}
   $('glog').hidden=false;document.body.style.overflow='hidden';
 }
 function closeLog(){$('glog').hidden=true;document.body.style.overflow=''}

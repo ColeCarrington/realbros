@@ -64,6 +64,8 @@ async function gameLogs(ids, W) {
       games[t.id][wk] = [home ? g.awayProTeamId : g.homeProTeamId, home ? 1 : 0];
     }
   }
+  let LAST = W;
+  for (const t of Object.values(games)) for (const wk of Object.keys(t)) LAST = Math.max(LAST, +wk);
   const filter = { players: { filterIds: { value: ids }, filterStatsForTopScoringPeriodIds: { value: 18, additionalValue: [`00${SEASON}`] } } };
   const res = await fetch(`${base}/segments/0/leagues/${LEAGUE}?view=kona_playercard`, { headers: { ...hdr, 'X-Fantasy-Filter': JSON.stringify(filter) } });
   if (!res.ok) throw new Error(`ESPN playercard -> HTTP ${res.status}`);
@@ -78,7 +80,7 @@ async function gameLogs(ids, W) {
       wk[s.scoringPeriodId] = s;
     }
     const g = [];
-    for (let w = 1; w <= W; w++) {
+    for (let w = 1; w <= LAST; w++) {
       const s = wk[w];
       const tm = s?.proTeamId || team;
       const gm = games[tm]?.[w];
