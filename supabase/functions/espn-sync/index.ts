@@ -54,6 +54,49 @@ function torontoISO() {
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour === '24' ? '00' : parts.hour}:${parts.minute}:${parts.second}${off}`;
 }
 
+// Game logs for every rostered player: this season's stats week by week, in the league's scoring.
+const LOG_STATS = [0,1,3,4,20,23,24,25,58,53,42,43,72,83,84,86,87,99,95,96,120];
+async function gameLogs(ids: number[], W: number): Promise<Any> {
+  const base = `https://lm-api-reads.fantasy.espn.com/apis/v3/games/ffl/seasons/${SEASON}`;
+  const hdr = { Accept: 'application/json', 'User-Agent': 'Mozilla/5.0 realbros-sync' };
+  const sch = await (await fetch(`${base}?view=proTeamSchedules_wl`, { headers: hdr })).json();
+  const abbr: Record<number, string> = {}, games: Record<number, Record<string, number[]>> = {};
+  for (const t of (sch as Any).settings?.proTeams || []) {
+    abbr[t.id] = t.abbrev;
+    games[t.id] = {};
+    for (const [wk, gs] of Object.entries(t.proGamesByScoringPeriod || {})) {
+      const g = (gs as Any)[0]; if (!g) continue;
+      const home = g.homeProTeamId === t.id;
+      games[t.id][wk] = [home ? g.awayProTeamId : g.homeProTeamId, home ? 1 : 0];
+    }
+  }
+  const filter = { players: { filterIds: { value: ids }, filterStatsForTopScoringPeriodIds: { value: 18, additionalValue: [`00${SEASON}`] } } };
+  const res = await fetch(`${base}/segments/0/leagues/${LEAGUE}?view=kona_playercard`, { headers: { ...hdr, 'X-Fantasy-Filter': JSON.stringify(filter) } });
+  if (!res.ok) throw new Error(`ESPN playercard -> HTTP ${res.status}`);
+  const pc = await res.json();
+  const players: Record<number, Any> = {};
+  for (const e of (pc as Any).players || []) {
+    const pl = e.player || {};
+    const team = pl.proTeamId;
+    const wk: Record<number, Any> = {};
+    for (const s of (pl as Any).stats || []) {
+      if (s.seasonId !== SEASON || s.statSourceId !== 0 || s.statSplitTypeId !== 1 || !s.scoringPeriodId) continue;
+      wk[s.scoringPeriodId] = s;
+    }
+    const g: Any[] = [];
+    for (let w = 1; w <= W; w++) {
+      const s = wk[w];
+      const tm = s?.proTeamId || team;
+      const gm = games[tm]?.[w];
+      if (!gm) { g.push([w, null]); continue; }                    // bye
+      if (!s) { g.push([w, gm[0], gm[1], null]); continue; }       // no stats (did not play, or not yet)
+      g.push([w, gm[0], gm[1], round2(s.appliedTotal ?? 0), LOG_STATS.map(k => round2(s.stats?.[k] ?? 0))]);
+    }
+    players[pl.id] = { n: pl.fullName, pos: POS[pl.defaultPositionId] || '?', tm: abbr[team] || '', g };
+  }
+  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, players };
+}
+
 async function sync() {
   const lg = await espn('view=mTeam&view=mSettings&view=mMatchupScore&view=mStatus');
   const regWeeks = lg.settings?.scheduleSettings?.matchupPeriodCount || 14;
@@ -89,11 +132,15 @@ async function sync() {
     rosters[t.id] = (t.roster?.entries || []).map((e: Any) => {
       const pl = e.playerPoolEntry?.player || {};
       const pr = (pl.stats || []).find((s: Any) => s.scoringPeriodId === W && s.statSourceId === 1 && s.statSplitTypeId === 1);
-      return [pl.fullName || 'Unknown', POS[pl.defaultPositionId] || '?', e.lineupSlotId, pr ? round2(pr.appliedTotal) : null, e.playerPoolEntry?.ratings?.['0']?.positionalRanking || null];
+      return [pl.fullName || 'Unknown', POS[pl.defaultPositionId] || '?', e.lineupSlotId, pr ? round2(pr.appliedTotal) : null, e.playerPoolEntry?.ratings?.['0']?.positionalRanking || null, pl.id || e.playerId];
     });
   }
 
   await putRow('espn', { updated: torontoISO(), leagueId: LEAGUE, week: W, regWeeks, teams, games, bracket: b, rosters });
+  try {
+    const ids = Object.values(rosters).flat().map((p: Any) => p[5]).filter(Boolean);
+    await putRow('logs', await gameLogs(ids, W));
+  } catch (e) { console.warn('Game logs skipped:', (e as Error).message); }
 
   // Head-to-head: keep past seasons already stored, replace this season's games.
   const h2h = sched.filter(m => m.away && m.winner && m.winner !== 'UNDECIDED' && (m.matchupPeriodId <= regWeeks || m.playoffTierType === 'WINNERS_BRACKET'))
