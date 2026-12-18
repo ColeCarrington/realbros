@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
+<meta name="rb-build" content="20261217202632">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -376,7 +377,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sbnm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbnm small{font-size:12px;color:var(--mut)}
 .pdots{grid-column:1/-1;display:flex;align-items:center;gap:8px;order:4;margin-top:4px}.sbt.r .pdots{flex-direction:row-reverse}
 .pdots span{display:flex;gap:4px;flex-wrap:nowrap}.pdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-.pdots i{flex:none;display:block;padding:0}.pdots i.live{background:var(--turf);border-radius:50%;animation:pdp 1.2s ease-in-out infinite}.pdots i.final,.pdots i.bye{background:var(--ink)}
+.pdots i{flex:none;display:block;padding:0}.pdots i.d-live{background:var(--turf);border-radius:50%;animation:pdp 1.2s ease-in-out infinite}.pdots i.d-final,.pdots i.d-bye{background:var(--ink)}
 @keyframes pdp{50%{opacity:.35;transform:scale(.8)}}
 .pdots small{font-size:11px;color:var(--mut);white-space:nowrap}
 .poll{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
@@ -831,7 +832,7 @@ function drawMxStarters(){
 let PICKS=[],PICKS_OK=false,repick=null;
 const SEASON=2026;
 function dotsHTML(id){const st=starters(id);if(!st.length)return '';const ss=st.map(p=>liveOf(p).state),left=ss.filter(x=>x==='pre'||x==='live').length;
-  return `<div class="pdots" role="img" aria-label="${left?left+' players left to play':'All players done'}"><span>${ss.map(x=>`<i class="${x}"></i>`).join('')}</span></div>`}
+  return `<div class="pdots" role="img" aria-label="${left?left+' players left to play':'All players done'}"><span>${ss.map(x=>`<i class="d-${x}"></i>`).join('')}</span></div>`}
 function lockMs(){if(!LOGS||!LOGS.cur||LOGS.through!==E.week)return null;const t=Object.values(LOGS.cur).map(c=>+c[2]).filter(x=>x>0);return t.length?Math.min(...t):null}
 const picksLocked=()=>{const l=lockMs();return l!=null&&Date.now()>=l};
 function pollHTML(g){
@@ -1200,6 +1201,9 @@ async function initBets(){
   // Backup for live scoring if the realtime push drops: reload every minute on game days (Thu, Sat, Sun, Mon, Toronto time) while the app is open.
   setInterval(()=>{if(document.visibilityState!=='visible')return;const d=new Date().toLocaleDateString('en-US',{weekday:'short',timeZone:'America/Toronto'});if(['Thu','Sat','Sun','Mon'].includes(d))loadData()},60000);
 }
+const BUILD=(document.querySelector('meta[name=rb-build]')||{}).content;
+async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/name="rb-build" content="(\d+)"/);if(m&&BUILD&&m[1]!==BUILD)location.reload()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setInterval(checkUpdate,3e5);
 drawMatchups();drawBracket();drawUpd();setSv('table');setOv('odds');show(location.hash.slice(1));
 initBets();
 }
