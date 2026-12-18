@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217210606">
+<meta name="rb-build" content="20261217212956">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -397,6 +397,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .pc{background:var(--turf2);border-radius:14px;padding:10px;min-width:0;display:flex;flex-direction:column;gap:4px;position:relative}
 .lvt{color:#16a34a;font-weight:700}
 .pc.lvp{box-shadow:inset 0 0 0 2px #16a34a}.pc.onf{background:light-dark(#e3f6ea,#183223)}
+.tk{display:grid}.tk>span{grid-area:1/1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;animation:tka 8s infinite}.tk>span+span{animation-delay:-4s}
+@keyframes tka{0%,44%{opacity:1}50%,94%{opacity:0}100%{opacity:1}}
 .pc.empty{background:none;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
 .av.bye{display:grid;place-items:center;width:46px;height:46px;font:700 11px system-ui,sans-serif;color:var(--mut);background:var(--turf2);border:1px dashed var(--line)}.sbye .sbnm{order:3}.sbye{align-self:start}
 .pct{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.pc.r .pct{flex-direction:row-reverse}
@@ -796,7 +798,25 @@ function liveOf(p){
   return {pts,state,line};
 }
 /* who has the ball: ESPN scoreboard, checked every 20s while a game is live (server copy in LOGS.poss as backup) */
-let POSS=null,POSS_AT=0,CLK={};
+let POSS=null,POSS_AT=0,CLK={},GS={};
+/* Bottom line of a player card. During and after his game it alternates between the game
+   (opponent, score, clock) and his stat line, so the card stays the same size. */
+const gsOf=tid=>{const r=POSS&&Date.now()-POSS_AT<90e3?GS:(LOGS&&LOGS.gs)||{};return r[tid]||null};
+function statLine(p){const L=pLog(p[5]),g=L&&L.g.find(x=>x[0]===E.week);if(!g||!g[4])return '';
+  const v={};(LOGS.stats||[]).forEach((k,i)=>v[k]=+g[4][i]||0);const out=[],n=(x,l)=>{if(x>0)out.push((x>1?x+' ':'')+l)};
+  const pos=p[1];
+  if(pos==='QB'){if(v[0])out.push(`${v[1]}/${v[0]}, ${v[3]} YDS`);n(v[4],'TD');n(v[20],'INT');if(v[24])out.push(`${v[24]} RUSH`);n(v[25],'RUSH TD')}
+  else if(pos==='K'){if(v[84])out.push(`${v[83]}/${v[84]} FG`);if(v[87])out.push(`${v[86]}/${v[87]} XP`)}
+  else if(pos==='D/ST'){n(v[99],'SACK');n(v[95],'INT');n(v[96],'FR');out.push(`${v[120]} PA`)}
+  else{const rush=()=>{if(v[23])out.push(`${v[23]} CAR, ${v[24]} YDS`);n(v[25],'TD')},rec=()=>{if(v[53]||v[58])out.push(`${v[53]} REC, ${v[42]} YDS`);n(v[43],'TD')};
+    if(pos==='RB'){rush();rec()}else{rec();if(v[23])out.push(`${v[23]} CAR, ${v[24]} YDS`);n(v[25],'TD')}}
+  n(v[72],'FUM');return out.join(', ')}
+function pclHTML(p,lv,sl){
+  if(lv.state!=='live'&&lv.state!=='final')return esc(lv.line||sl);
+  const opp=lv.line.replace(/ · (Live|Final)$/,''),L=pLog(p[5]),gs=L?gsOf(L.tid):null;
+  const game=gs?`${esc(opp)} ${gs[0]}-${gs[1]} · ${lv.state==='live'?`<b class="lvt">${esc(gs[2])}</b>`:esc(gs[2])}`:`${esc(opp)} · ${lv.state==='live'?'<b class="lvt">Live</b>':'Final'}`;
+  const st=statLine(p);
+  return st?`<span class="tk"><span>${game}</span><span>${esc(st)}</span></span>`:game}
 /* Live projection: points so far + the pregame projection scaled by the share of the game left.
    Game clock comes from ESPN's scoreboard (app checks every 20s; server copy in LOGS.rem as backup). */
 function remOf(tid){const r=POSS&&Date.now()-POSS_AT<90e3?CLK:(LOGS&&LOGS.rem)||{};const v=r[tid];return v==null?null:+v}
@@ -811,11 +831,13 @@ function onField(p){const L=pLog(p[5]);if(!L)return false;const c=LOGS.cur&&LOGS
 const anyLive=()=>{if(!LOGS||!LOGS.cur)return false;const n=Date.now();return Object.values(LOGS.cur).some(c=>c[2]&&n>=c[2]&&n<c[2]+3.5*3.6e6)};
 async function loadPoss(){
   try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
-    const s=new Set(),k={};for(const e of j.events||[]){const c=(e.competitions||[])[0];if(!c||!c.status||!c.status.type)continue;const st=c.status.type.state;
+    const s=new Set(),k={},gsn={};for(const e of j.events||[]){const c=(e.competitions||[])[0];if(!c||!c.status||!c.status.type)continue;const st=c.status.type.state;
       if(st==='in'&&c.situation&&c.situation.possession)s.add(+c.situation.possession);
       let rem=null;if(st==='post')rem=0;else if(st==='in'){const q=+c.status.period||1;rem=q>4?0:Math.max(0,Math.min(1,((4-q)*900+(+c.status.clock||0))/3600))}
-      if(rem!=null)for(const t of c.competitors||[])k[+t.id]=Math.round(rem*1000)/1000}
-    POSS=s;CLK=k;POSS_AT=Date.now();drawMxStarters();try{drawTeams()}catch(e){}}catch(e){}}
+      if(rem!=null)for(const t of c.competitors||[])k[+t.id]=Math.round(rem*1000)/1000;
+      if(st!=='pre'){const cs=c.competitors||[],det=st==='post'?'Final':String(c.status.type.shortDetail||'').replace(' - ',' ');
+        cs.forEach(t=>{const o=cs.find(x=>x!==t);if(o)gsn[+t.id]=[+t.score||0,+o.score||0,det]})}}
+    GS=gsn;POSS=s;CLK=k;POSS_AT=Date.now();drawMxStarters();try{drawTeams()}catch(e){}}catch(e){}}
 setInterval(()=>{if(document.visibilityState==='visible'&&anyLive())loadPoss()},20000);
 const ownerOf=pid=>{for(const id in E.rosters)if(E.rosters[id].some(p=>String(p[5])===String(pid)))return +id;return null};
 function streakOf(n){const rs=H2H_HIST.filter(r=>r[0]===E.season||r[0]===2026).filter(r=>(r[2]===n||r[4]===n)&&r[3]!=null&&r[5]!=null).sort((a,b)=>b[1]-a[1]);
@@ -849,7 +871,7 @@ function drawMxStarters(){
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;smooth($('mxs'));
   const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1],onF=lv.state==='live'&&onField(p);
     return `<div class="pc tap${right?' r':''}${lv.state==='live'?' lvp':''}${onF?' onf':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${projTxt(p,lv)}</small></div></div>
-<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div><div class="pcl">${lv.state==='live'?`${esc(lv.line.replace(/ · Live$/,''))} · <b class="lvt">Live</b>`:esc(lv.line||sl)}</div></div>`};
+<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div><div class="pcl">${pclHTML(p,lv,sl)}</div></div>`};
   const L=starters(g.h),R=g.a?starters(g.a):[],n=Math.max(L.length,R.length);
   const rows=Array.from({length:n},(_,i)=>`<div class="sr"><span class="srs">${SLOT[(L[i]||R[i])[2]]||''}</span>${pc(L[i])}${pc(R[i],1)}</div>`).join('');
   const bench=id=>id?(E.rosters[id]||[]).filter(p=>p[2]===20):[];

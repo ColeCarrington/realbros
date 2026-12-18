@@ -110,7 +110,8 @@ async function gameLogs(ids: number[], W: number): Promise<Any> {
   for (const [tid, gs] of Object.entries(games)) if (gs[W]) cur[+tid] = gs[W];
   // Teams with the ball right now (backup for the app, which also checks ESPN itself every 20 seconds during games).
   const poss: number[] = [];
-  const rem: Record<number, number> = {}; // share of each team's game left (1 = not started, 0 = final), for live projections
+  const rem: Record<number, number> = {};
+  const gs: Record<number, [number, number, string]> = {}; // team score, opponent score, game clock ('2:56 2nd', 'Halftime', 'Final') // share of each team's game left (1 = not started, 0 = final), for live projections
   try {
     const sb2 = await (await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard', { headers: hdr })).json();
     for (const e of (sb2 as Any).events || []) {
@@ -121,9 +122,14 @@ async function gameLogs(ids: number[], W: number): Promise<Any> {
       if (st === 'post') r = 0;
       else if (st === 'in') { const q = +c.status.period || 1; r = q > 4 ? 0 : Math.max(0, Math.min(1, ((4 - q) * 900 + (+c.status.clock || 0)) / 3600)); }
       if (r != null) for (const t of c.competitors || []) rem[+t.id] = Math.round(r * 1000) / 1000;
+      if (st && st !== 'pre') {
+        const cs: Any[] = c.competitors || [];
+        const det = st === 'post' ? 'Final' : String(c.status?.type?.shortDetail || '').replace(' - ', ' ');
+        for (const t of cs) { const o = cs.find(x => x !== t); if (o) gs[+t.id] = [+t.score || 0, +o.score || 0, det]; }
+      }
     }
   } catch (_) { /* scoreboard optional */ }
-  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, cur, players, poss, rem };
+  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, cur, players, poss, rem, gs };
 }
 
 async function sync() {
