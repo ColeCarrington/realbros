@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218163820">
+<meta name="rb-build" content="20261218164319">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -282,6 +282,15 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .rec h3{font-size:14px;font-weight:600;color:var(--mut);margin:0}
 .rec b{display:block;font-family:"Saira Condensed",sans-serif;font-size:34px;line-height:1.1}
 .rec p{margin:2px 0 0;font-size:15px}
+.rcx.open{grid-column:1/-1}
+.rch{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:0;min-height:0;font-weight:400;white-space:normal;color:inherit}
+.rch h3{display:flex;align-items:center;justify-content:space-between;gap:8px}.rch .chv{width:16px;height:16px;flex:none;color:var(--mut);transition:transform .2s}.rcx.open .rch .chv{transform:rotate(180deg)}
+.rtop{list-style:none;margin:12px 0 0;padding:0}
+.rtop li{display:grid;grid-template-columns:20px 28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line);cursor:pointer}
+.rtop .av{width:28px;height:28px}.rti{font-family:"Saira Condensed",sans-serif;font-size:17px;color:var(--mut);text-align:center}
+.rtn{display:flex;flex-direction:column;min-width:0}.rtn b{font-size:15px;font-weight:600;font-family:inherit;line-height:1.3}.rtn small{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtv{font-family:"Saira Condensed",sans-serif;font-size:19px;text-align:right;white-space:nowrap}
+
 </style>
 <section class="band" id="recsec" data-v="league" data-sv="history"><div class="wrap">
 <h2>Champions</h2>
@@ -800,6 +809,7 @@ function drawChamps(){const el=$('champs');if(!el)return;
     return head+(ex?seasonTable(y):'')}).join('')}
 $('champs').addEventListener('click',e=>{const m=e.target.closest('[data-mn]');if(m){openMgr(m.dataset.mn);return}
   const b=e.target.closest('[data-y]');if(b){const y=+b.dataset.y;chOpen=chOpen===y?null:y;drawChamps()}});
+let recOpen=null;
 function drawRec(){drawChamps();
   $('eras').innerHTML=ERAS.map(x=>`<button aria-pressed="${x.k===era}" data-k="${x.k}">${x.l}</button>`).join('');
   const a2=lgAvg([0,1,2]),a3=lgAvg([3,4,5]);
@@ -807,19 +817,24 @@ function drawRec(){drawChamps();
   const ok=i=>era==='all'||(era==='e2'?i<3:i>=3);
   const all=[];M.forEach(m=>Y.forEach((y,i)=>{if(ok(i))all.push({n:m.n,y,pf:m.pf[i],pa:m.pa[i],pl:m.pl[i],pr:m.pfr[i],lk:m.luck[i],df:m.diff[i],j:i?m.pl[i-1]-m.pl[i]:null})}));
   const best=(f,a=all)=>a[0]===null?null:a.reduce((b,r)=>f(r)>f(b)?r:b);
+  const top=(f,a=all)=>a.filter(Boolean).slice().sort((x,y)=>f(y)-f(x)).slice(0,10);
   const js=all.filter(r=>r.j!==null);if(!js.length)js.push(null);
   const R=[
-    ['Most points in a season',best(r=>r.pf),r=>r.pf.toFixed(2),r=>`finished ${ord(r.pl)}`],
-    ['Fewest points in a season',best(r=>-r.pf),r=>r.pf.toFixed(2),r=>`finished ${ord(r.pl)}`],
-    ['Toughest schedule',best(r=>r.pa),r=>r.pa.toFixed(2),r=>`against; finished ${ord(r.pl)}`],
-    ['Easiest schedule',best(r=>-r.pa),r=>r.pa.toFixed(2),r=>`against; finished ${ord(r.pl)}`],
-    ['Unluckiest season',best(r=>-r.lk),r=>sg(r.lk,0)+' places',r=>`${ord(r.pr)} in points, finished ${ord(r.pl)}`],
-    ['Luckiest season',best(r=>r.lk),r=>sg(r.lk,0)+' places',r=>`${ord(r.pr)} in points, finished ${ord(r.pl)}`],
-    ['Most dominant season',best(r=>r.df),r=>sg(r.df,0),r=>`differential; finished ${ord(r.pl)}`],
-    ['Biggest one-year jump',best(r=>r.j,js),r=>'Up '+r.j,r=>`${ord(r.pl+r.j)} to ${ord(r.pl)}`],
-    ['Biggest one-year fall',best(r=>-r.j,js),r=>'Down '+(-r.j),r=>`${ord(r.pl+r.j)} to ${ord(r.pl)}`]
+    ['Most points in a season',r=>r.pf,r=>r.pf.toFixed(2),r=>`finished ${ord(r.pl)}`],
+    ['Fewest points in a season',r=>-r.pf,r=>r.pf.toFixed(2),r=>`finished ${ord(r.pl)}`],
+    ['Toughest schedule',r=>r.pa,r=>r.pa.toFixed(2),r=>`against; finished ${ord(r.pl)}`],
+    ['Easiest schedule',r=>-r.pa,r=>r.pa.toFixed(2),r=>`against; finished ${ord(r.pl)}`],
+    ['Unluckiest season',r=>-r.lk,r=>sg(r.lk,0)+' places',r=>`${ord(r.pr)} in points, finished ${ord(r.pl)}`],
+    ['Luckiest season',r=>r.lk,r=>sg(r.lk,0)+' places',r=>`${ord(r.pr)} in points, finished ${ord(r.pl)}`],
+    ['Most dominant season',r=>r.df,r=>sg(r.df,0),r=>`differential; finished ${ord(r.pl)}`],
+    ['Biggest one-year jump',[r=>r.j,js.filter(r=>r&&r.j>0)],r=>'Up '+r.j,r=>`${ord(r.pl+r.j)} to ${ord(r.pl)}`],
+    ['Biggest one-year fall',[r=>-r.j,js.filter(r=>r&&r.j<0)],r=>'Down '+(-r.j),r=>`${ord(r.pl+r.j)} to ${ord(r.pl)}`]
   ];
-  $('rec').innerHTML=R.filter(x=>x[1]).map(([l,r,v,s])=>`<div><h3>${l}</h3><b>${v(r)}</b><p><strong>${r.n}, ${r.y}</strong> · ${s(r)}</p></div>`).join('');
+  const L=R.map(([l,f,v,su])=>{const [fn,src]=Array.isArray(f)?f:[f,all];return {l,list:top(fn,src),v,su}}).filter(x=>x.list.length);
+  if(recOpen&&!L.some(x=>x.l===recOpen))recOpen=null;
+  $('rec').innerHTML=L.map(({l,list,v,su})=>{const r=list[0],op=recOpen===l;
+    return `<div class="rcx${op?' open':''}"><button class="rch" data-rl="${esc(l)}" aria-expanded="${op}"><h3>${l}${CHV}</h3><b>${v(r)}</b><p><strong>${r.n}, ${r.y}</strong> · ${su(r)}</p></button>${op?`<ol class="rtop">${list.map((x,i)=>`<li data-n="${esc(x.n)}"><span class="rti">${i+1}</span>${AV(x.n)}<span class="rtn"><b>${esc(x.n)}, ${x.y}</b><small>${su(x)}</small></span><span class="rtv">${v(x)}</span></li>`).join('')}</ol>`:''}</div>`}).join('');
+
 }
 
 /* ESPN data */
@@ -1379,6 +1394,7 @@ $('run').addEventListener('click',runSim);
 $('srows').addEventListener('click',e=>{const b=e.target.closest('.br');if(b)open(b.dataset.n)});
 
 $('eras').addEventListener('click',e=>{const b=e.target.closest('button');if(b){era=b.dataset.k;drawRec()}});
+$('rec').addEventListener('click',e=>{const li=e.target.closest('li[data-n]');if(li){openMgr(li.dataset.n);return}const b=e.target.closest('[data-rl]');if(b){const l=b.dataset.rl;recOpen=recOpen===l?null:l;drawRec()}});
 if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
 {let hid=true;try{hid=localStorage.getItem('rb-sliders-v2')!=='0'}catch(e){}
 const setHid=h=>{$('pw-wrap').classList.toggle('min',h);$('tog').textContent=h?'Show sliders':'Hide sliders';$('tog').setAttribute('aria-expanded',String(!h));try{localStorage.setItem('rb-sliders-v2',h?'1':'0')}catch(e){}};
