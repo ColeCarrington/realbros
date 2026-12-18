@@ -100,7 +100,16 @@ async function gameLogs(ids: number[], W: number): Promise<Any> {
   }
   const cur: Record<number, number[]> = {};
   for (const [tid, gs] of Object.entries(games)) if (gs[W]) cur[+tid] = gs[W];
-  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, cur, players };
+  // Teams with the ball right now (backup for the app, which also checks ESPN itself every 20 seconds during games).
+  const poss: number[] = [];
+  try {
+    const sb2 = await (await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard', { headers: hdr })).json();
+    for (const e of (sb2 as Any).events || []) {
+      const c = e.competitions?.[0];
+      if (c?.status?.type?.state === 'in' && c?.situation?.possession) poss.push(+c.situation.possession);
+    }
+  } catch (_) { /* scoreboard optional */ }
+  return { season: SEASON, through: W, stats: LOG_STATS, teams: abbr, cur, players, poss };
 }
 
 async function sync() {

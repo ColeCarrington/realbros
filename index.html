@@ -376,7 +376,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sbnm b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sbnm small{font-size:12px;color:var(--mut)}
 .pdots{grid-column:1/-1;display:flex;align-items:center;gap:8px;order:4;margin-top:4px}.sbt.r .pdots{flex-direction:row-reverse}
 .pdots span{display:flex;gap:4px;flex-wrap:nowrap}.pdots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-.pdots i.live{background:var(--turf);animation:pdp 1.2s ease-in-out infinite}.pdots i.final,.pdots i.bye{background:var(--ink)}
+.pdots i{flex:none;display:block;padding:0}.pdots i.live{background:var(--turf);border-radius:50%;animation:pdp 1.2s ease-in-out infinite}.pdots i.final,.pdots i.bye{background:var(--ink)}
 @keyframes pdp{50%{opacity:.35;transform:scale(.8)}}
 .pdots small{font-size:11px;color:var(--mut);white-space:nowrap}
 .poll{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
@@ -394,6 +394,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:8px;position:relative}
 .srs{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:1;font-size:10px;font-weight:700;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
 .pc{background:var(--turf2);border-radius:14px;padding:10px;min-width:0;display:flex;flex-direction:column;gap:4px;position:relative}
+.lvt{color:#16a34a;font-weight:700}
+.pc.onf{box-shadow:inset 0 0 0 2px #16a34a;background:light-dark(#eefaf2,#14261b)}
 .pc.empty{background:none;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
 .av.bye{display:grid;place-items:center;width:46px;height:46px;font:700 11px system-ui,sans-serif;color:var(--mut);background:var(--turf2);border:1px dashed var(--line)}.sbye .sbnm{order:3}.sbye{align-self:start}
 .pct{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.pc.r .pct{flex-direction:row-reverse}
@@ -773,6 +775,17 @@ function liveOf(p){
       else{line=vs+' · Final';state='final'}}}
   return {pts,state,line};
 }
+/* who has the ball: ESPN scoreboard, checked every 20s while a game is live (server copy in LOGS.poss as backup) */
+let POSS=null,POSS_AT=0;
+function onField(p){const L=pLog(p[5]);if(!L)return false;const c=LOGS.cur&&LOGS.cur[L.tid];if(!c)return false;
+  const has=POSS&&Date.now()-POSS_AT<90e3?POSS:new Set(LOGS.poss||[]);if(!has.size)return false;
+  return p[1]==='D/ST'?has.has(+c[0]):has.has(+L.tid)}
+const anyLive=()=>{if(!LOGS||!LOGS.cur)return false;const n=Date.now();return Object.values(LOGS.cur).some(c=>c[2]&&n>=c[2]&&n<c[2]+3.5*3.6e6)};
+async function loadPoss(){
+  try{const r=await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard',{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+    const s=new Set();for(const e of j.events||[]){const c=(e.competitions||[])[0];if(c&&c.status&&c.status.type&&c.status.type.state==='in'&&c.situation&&c.situation.possession)s.add(+c.situation.possession)}
+    POSS=s;POSS_AT=Date.now();drawMxStarters()}catch(e){}}
+setInterval(()=>{if(document.visibilityState==='visible'&&anyLive())loadPoss()},20000);
 const ownerOf=pid=>{for(const id in E.rosters)if(E.rosters[id].some(p=>String(p[5])===String(pid)))return +id;return null};
 function streakOf(n){const rs=H2H_HIST.filter(r=>r[0]===E.season||r[0]===2026).filter(r=>(r[2]===n||r[4]===n)&&r[3]!=null&&r[5]!=null).sort((a,b)=>b[1]-a[1]);
   let k=0,w=null;for(const r of rs){const won=r[2]===n?r[3]>r[5]:r[5]>r[3];if(w===null)w=won;if(won!==w)break;k++}return k?(w?'W':'L')+k:''}
@@ -803,9 +816,9 @@ function drawMatchups(){
 }
 function drawMxStarters(){
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;
-  const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1];
-    return `<div class="pc tap${right?' r':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
-<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div>${lv.state==='live'?'<span class="live">Live</span>':''}<div class="pcl">${esc(lv.line||sl)}</div></div>`};
+  const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1],onF=lv.state==='live'&&onField(p);
+    return `<div class="pc tap${right?' r':''}${onF?' onf':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
+<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div><div class="pcl">${lv.state==='live'?`${esc(lv.line.replace(/ · Live$/,''))} · <b class="lvt">Live</b>${onF?' <b class="lvt">· On field</b>':''}`:esc(lv.line||sl)}</div></div>`};
   const L=starters(g.h),R=g.a?starters(g.a):[],n=Math.max(L.length,R.length);
   const rows=Array.from({length:n},(_,i)=>`<div class="sr"><span class="srs">${SLOT[(L[i]||R[i])[2]]||''}</span>${pc(L[i])}${pc(R[i],1)}</div>`).join('');
   const bench=id=>id?(E.rosters[id]||[]).filter(p=>p[2]===20):[];
@@ -1166,7 +1179,7 @@ function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Ob
 async function loadData(){if(!DB)return;const {data,error}=await DB.from('league_data').select('id,data');if(error||!data)return;
   const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs');if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
-  if(es)applyData(es.data)}
+  if(es)applyData(es.data);if(anyLive()&&Date.now()-POSS_AT>15e3)loadPoss()}
 let reloadT=null;const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
 $('gate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.g){gSel=b.dataset.g;$('gerr').textContent='';drawGate();return}
