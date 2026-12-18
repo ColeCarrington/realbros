@@ -397,6 +397,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sb::-webkit-scrollbar{display:none}
 .sbc{flex:0 0 100%;scroll-snap-align:center;display:block;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;min-height:0;font-weight:400;white-space:normal;color:var(--ink);box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .sbc[aria-current="true"]{border-color:var(--turf);box-shadow:0 0 0 1px var(--turf),0 4px 14px rgba(200,16,46,.14)}
+.mxsel{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.mxsel svg{width:.55em;height:.55em;color:var(--mut)}
+.mxsel select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer;min-height:0;padding:0;border:0}
 .sbtag{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--turf);margin-bottom:8px}
 .sbs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start}
 .sbvs{font-size:12px;color:var(--mut);padding-top:22px}
@@ -957,13 +959,43 @@ const canFill=(slot,pos)=>{const a=SLOTOK[slot];return a===null||(a&&a.includes(
 /* ---------- matchups: scoreboard carousel + side-by-side starters ---------- */
 let mxSel=null,mxMe;
 function mxScroll(){const x=$('sbx');if(!x)return;const i=[...x.children].findIndex(c=>+c.dataset.h===mxSel);if(i>=0)x.scrollLeft=x.children[i].offsetLeft-x.offsetLeft}
+let twWk=null;const WKL={};
+const WCHEV='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let mxWk=null;
+function mxHead(w){const opts=Array.from({length:E.week},(_,i)=>E.week-i).map(x=>`<option value="${x}"${x===w?' selected':''}>Week ${x}${x===E.week?' (this week)':''}</option>`).join('');
+  $('mxh').innerHTML=`<label class="mxsel">Week ${w}${WCHEV}<select id="mxwk" aria-label="Pick a week">${opts}</select></label>`}
+function pastGames(w){const R=E.regWeeks||14;if(w>R)return E.games.filter(g=>g.wk===w);
+  const id=n=>{const t=E.teams.find(x=>x.n===n);return t?t.id:null};
+  return (H2H_HIST||[]).filter(r=>r[0]===2026&&r[1]===w).map(r=>({wk:w,h:id(r[2]),a:id(r[4]),hs:r[3],as:r[5],tier:'W',win:r[3]>r[5]?id(r[2]):r[5]>r[3]?id(r[4]):null,past:1})).filter(g=>g.h!=null&&g.a!=null)}
+function drawPastMatchups(w){const me=myTeam(),isMe=g=>me!=null&&(g.h===me||g.a===me);
+  const gs=pastGames(w).slice().sort((a,b)=>(isMe(b)-isMe(a))||(TM[a.h].seed-TM[b.h].seed));mxHead(w);
+  if(!gs.length){$('mx').innerHTML='<p class="sub">No games that week.</p>';return}
+  if(mxSel==null||!gs.some(g=>g.h===mxSel))mxSel=gs[0].h;
+  const side=(id,pts,won,right)=>`<div class="sbt${right?' r':''}"><span class="sbav">${AV(TM[id].n)}<em>${TM[id].seed}</em></span><div class="sbsc"><b>${dec(pts||0)}</b><small>${won?'Win':''}</small></div><div class="sbnm"><b>${esc(TM[id].t)}</b><small>${esc(TM[id].n)} · ${TM[id].w}–${TM[id].l}</small></div></div>`;
+  const card=g=>`<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${isMe(g)?'Your matchup · ':''}Final</span><div class="sbs">${side(g.h,g.hs,g.win===g.h)}<span class="sbvs">vs</span>${g.a?side(g.a,g.as,g.win===g.a,1):''}</div></div>`;
+  $('mx').innerHTML=`<div class="sb" id="sbx">${gs.map(card).join('')}</div><div class="dots">${gs.map(x=>`<i class="${x.h===mxSel?'on':''}"></i>`).join('')}</div><p class="twn" style="text-align:center"><button class="lnk" id="mxnow">Back to this week</button></p><div id="mxs" data-own></div>`;
+  drawMxStarters();mxScroll()}
+function drawPastStarters(){const w=mxWk,g=pastGames(w).find(x=>x.h===mxSel);if(!g||!$('mxs'))return;smooth($('mxs'));
+  const k=g.h+':'+w,d=WKL[k];if(!d||d.err&&!d.loading){if(!d)loadWeek(g.h,w).then(()=>{if(mxWk===w)drawMxStarters()})}
+  if(!d||d.loading){$('mxs').innerHTML='<p class="gn">Loading Week '+w+' lineups…</p>';return}
+  if(d.err||!d.me){$('mxs').innerHTML='<p class="gn">Couldn’t load that week from ESPN. Try again in a minute.</p>';return}
+  const pc=(p,right)=>{if(!p)return '<div class="pc empty"></div>';
+    return `<div class="pc tap${right?' r':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0],0,p[5])}</span><div class="pcp"><b>${p[3]!=null?dec(p[3]):'<span class="dash">—</span>'}</b><small>${p[6]!=null?Number(p[6]).toFixed(2):''}</small></div></div>
+<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div></div>`};
+  const st=r=>(r||[]).filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r=>(r||[]).filter(p=>p[2]===20);
+  const L=st(d.me.r),R=st(d.opp&&d.opp.r),n=Math.max(L.length,R.length);
+  const rows=Array.from({length:n},(_,i)=>`<div class="sr"><span class="srs">${SLOT[(L[i]||R[i])[2]]||''}</span>${pc(L[i])}${pc(R[i],1)}</div>`).join('');
+  const bl=bn(d.me.r),br=bn(d.opp&&d.opp.r),bm=Math.max(bl.length,br.length);
+  const brows=Array.from({length:bm},(_,i)=>`<div class="sr"><span class="srs">BN</span>${pc(bl[i])}${pc(br[i],1)}</div>`).join('');
+  $('mxs').innerHTML=`<h3 class="sth">Starters</h3>${rows}${bm?`<h3 class="sth">Bench</h3>${brows}`:''}`}
 function drawMatchups(){
+  if(mxWk!=null&&mxWk!==E.week){drawPastMatchups(mxWk);return}
+  mxHead(E.week);
   const sd=+$('sd').value,me=myTeam();
   if(me!==mxMe){mxMe=me;mxSel=null}
   const all=E.games.filter(g=>g.wk===E.week);
   const isMe=g=>me!=null&&(g.h===me||g.a===me);
   const gs=all.slice().sort((a,b)=>(isMe(b)-isMe(a))||(!a.a-!b.a)||(a.tier===b.tier?0:a.tier==='W'?-1:1)||(TM[a.h].seed-TM[b.h].seed));
-  $('mxh').textContent=`Week ${E.week}`;
   if(!gs.length){$('mx').innerHTML='<p class="sub">No games this week.</p>';return}
   if(mxSel==null||!gs.some(g=>g.h===mxSel))mxSel=gs[0].h;
   const wp=g=>g.win?(g.win===g.h?1:0):Phi((mean(g.h)-mean(g.a))/(sd*Math.SQRT2));
@@ -977,6 +1009,7 @@ function drawMatchups(){
   mxScroll();
 }
 function drawMxStarters(){
+  if(mxWk!=null&&mxWk!==E.week){drawPastStarters();return}
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;smooth($('mxs'));
   const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1],onF=lv.state==='live'&&onField(p);
     return `<div class="pc tap${right?' r':''}${lv.state==='live'?' lvp':lv.state==='final'?' fin':''}${onF?' onf':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0],0,p[5])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${projTxt(p,lv)}</small></div></div>
@@ -1029,6 +1062,8 @@ $('mx').addEventListener('click',e=>{
   if(e.target.closest('[data-signin]')){openGate();return}
   const r=e.target.closest('[data-repick]');if(r){repick=+r.dataset.repick;drawMatchups()}});
 let mxT=null;
+$('mxh').addEventListener('change',e=>{if(e.target.id!=='mxwk')return;const w=+e.target.value;mxWk=w===E.week?null:w;mxSel=null;drawMatchups()});
+$('mx').addEventListener('click',e=>{if(e.target.closest('#mxnow')){mxWk=null;mxSel=null;drawMatchups()}});
 $('mx').addEventListener('scroll',e=>{if(e.target.id!=='sbx')return;const x=e.target;clearTimeout(mxT);mxT=setTimeout(()=>{
   const w=x.firstElementChild?x.firstElementChild.offsetWidth+12:1,k=Math.max(0,Math.min(x.children.length-1,Math.round(x.scrollLeft/w)));
   x.parentNode.querySelectorAll('.dots i').forEach((d,i)=>d.classList.toggle('on',i===k));
@@ -1042,8 +1077,6 @@ const LKEY=id=>`rb-lu-${id}-${E.week}`;
 const lget=id=>{try{return JSON.parse(localStorage.getItem(LKEY(id))||'{}')}catch(e){return {}}};
 function lineupOf(id){const r=(E.rosters[id]||[]).map(p=>p.slice());if(betaOn()&&myTeam()===id){const o=lget(id);r.forEach(p=>{if(o[p[5]]!=null)p[2]=o[p[5]]})}return r}
 /* week picker on the Team tab: past weeks load that week's lineup from ESPN (week-lineup Edge Function) */
-let twWk=null;const WKL={};
-const WCHEV='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const wkName=w=>{const R=E.regWeeks||14;return w===R+1?'Round 1':w===R+2?'Semifinal':w===R+3?'Final':'Week '+w};
 function wkHead(w){const opts=Array.from({length:E.week},(_,i)=>E.week-i).map(x=>`<option value="${x}"${x===w?' selected':''}>Week ${x}${x===E.week?' (this week)':''}</option>`).join('');
   return `<h4 class="twh"><label>Week ${w}${WCHEV}<select id="twsel" aria-label="Pick a week">${opts}</select></label></h4>`}
