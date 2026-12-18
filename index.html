@@ -100,8 +100,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .bk-m{border:1px solid var(--line);border-radius:12px;background:var(--bg);min-width:0}
 .bk-v{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;height:22px}.bk-v i{display:block;width:0;height:100%;margin:0 auto;border-left:1px solid var(--line)}
 .bk-j{height:30px;position:relative}.bk-j::before{content:"";position:absolute;left:25%;right:25%;top:0;height:14px;border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;margin:0 -3px}.bk-j::after{content:"";position:absolute;left:50%;top:14px;bottom:0;border-left:1px solid var(--line)}
-.bk-h{font-size:11px;color:var(--mut);padding:5px 10px;border-bottom:1px solid var(--line)}.bk-h.live{color:var(--turf);font-weight:600}
-.bk-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:0;padding:9px 10px;border:0;border-radius:0;background:none;text-align:left;font-weight:400;font-size:15px;white-space:nowrap}
+.bk-h{font-size:11px;color:var(--mut);padding:5px 10px;border-bottom:1px solid var(--line)}.bk-r{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:0;padding:9px 10px;border:0;border-radius:0;background:none;text-align:left;font-weight:400;font-size:15px;white-space:nowrap}
 .bk-r+.bk-r{border-top:1px solid var(--line)}
 .bk-r .av{width:26px;height:26px}
 .bk-n{overflow:hidden;text-overflow:ellipsis}.bk-n small{color:var(--mut);font-size:12px;margin-right:4px}
@@ -113,7 +112,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 </style>
 <section class="band" id="bksec" data-v="league" data-sv="bracket"><div class="wrap">
 <h2>Playoffs</h2>
-<p class="sub" id="bknote" style="margin:0;font-size:14px"></p>
+
 <div class="bk" id="bk"></div>
 </div></section>
 
@@ -180,7 +179,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 </style>
 <section class="band" id="plsec" data-v="players"><div class="wrap">
 <h2>Waiver wire</h2>
-<p class="sub" style="margin:4px 0 0;font-size:14px">Players not on a Real Bros roster, most owned across ESPN first. Tap <b style="color:#16a34a">+</b> to add on ESPN; orange means on waivers.</p>
+
 <div class="wvs"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="wvq" type="search" placeholder="Search any player" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search players"></div>
 <div class="row chips" id="wvpos" style="margin-top:12px"></div>
 <div id="wvlist"></div>
@@ -306,7 +305,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <div class="band" data-v="feed" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg2" role="tablist"><button role="tab" data-o="league">League</button><button role="tab" data-o="odds">Odds</button><button role="tab" data-o="board">Bet board</button></div></div></div>
 <section class="band" id="playoffs" data-v="feed" data-ov="odds"><div class="wrap">
 <h2>2026 title odds</h2>
-<p class="sub">20,000 simulated brackets. Each team's weekly strength blends ESPN's projection for this week with its 2026 average. Finished games count as played.</p>
+
 <div class="sim"><div>
 <div class="sl"><label for="pw">ESPN projection weight <span id="pwv"></span></label><input type="range" id="pw" min="0" max="100" value="50"></div>
 <div class="sl"><label for="sd">Weekly swing <span id="sdv"></span></label><input type="range" id="sd" min="15" max="60" value="30"></div>
@@ -350,14 +349,14 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 </style>
 <section class="band" id="lgsec" data-v="feed" data-ov="league"><div class="wrap">
 <h2>League</h2>
-<p class="sub">Talk to the league. Pickups, drops, waiver claims and trades from ESPN post here on their own.</p>
+
 <div id="lwho"></div>
 <div class="chatf" id="chatf" hidden><input id="chatin" maxlength="280" placeholder="Say something to the league" aria-label="Message"><button id="chatsend">Send</button></div>
 <div class="feed" id="lfeed"></div>
 </div></section>
 <section class="band" id="betsec" data-v="feed" data-ov="board"><div class="wrap">
 <h2>Bet board</h2>
-<p class="sub">Post parlays from the Odds tab, take each other's action and talk trash. Join with the league passcode. Bets settle on their own as results come in. No money moves here; settle up yourselves.</p>
+
 <div id="bwho" class="who"><p class="sub" style="margin:0">Connecting to the bet board…</p></div>
 <div class="feed" id="feed"></div>
 <h3 style="margin:30px 0 0;font-size:18px">Ledger</h3>
@@ -841,7 +840,7 @@ function drawBracket(){
   const match=(wk,a,b,win,ta,tb,lab)=>{
     const g=gm(wk,a,b),live=!win&&g&&(g.wk===E.week)&&(+g.hs>0||+g.as>0||anyLive());
     const h=lab+' · Week '+wk+(win?' · Final':live?' · Live':'');
-    return `<div class="bk-m"><div class="bk-h${live?' live':''}">${h}</div>${row(a,g,win,live,ta)}${row(b,g,win,live,tb)}</div>`};
+    return `<div class="bk-m"><div class="bk-h">${h}</div>${row(a,g,win,live,ta)}${row(b,g,win,live,tb)}</div>`};
   const [s1,s2,s3,s4,s5,s6]=S;
   const V='<div class="bk-v"><i></i><i></i></div>';
   const ch=B.f?`<button class="bk-ch" data-n="${esc(nm(B.f))}">${AV(nm(B.f))}<b>${esc(nm(B.f))}${rings(1)}</b><small>2026 champion</small></button>`:`<div class="bk-ch" style="border-style:dashed;border-color:var(--line)"><b>${rings(1)}</b><small>2026 champion<br>Crowned week ${R+3}</small></div>`;
@@ -849,7 +848,6 @@ function drawBracket(){
     `<div class="bk-l">${match(R+1,s4,s5,B.r1b,'','','Round 1')+match(R+1,s3,s6,B.r1a,'','','Round 1')}</div>`+V+
     `<div class="bk-l">${match(R+2,s1,B.r1b||null,B.s1,'','Winner of 4 vs 5','Semifinal')+match(R+2,s2,B.r1a||null,B.s2,'','Winner of 3 vs 6','Semifinal')}</div><div class="bk-j"></div>`+
     `<div class="bk-l one">${match(R+3,B.s1||null,B.s2||null,B.f,'Left semifinal winner','Right semifinal winner','Final')}</div>`+'<div class="bk-v" style="grid-template-columns:1fr"><i></i></div>'+ch;
-  $('bknote').textContent=`Top six make it. ${nm(s1)} and ${nm(s2)} have round 1 byes. Big numbers are live scores; grey numbers under them are ESPN projections. Tap a manager to open his page.`;
 }
 $('bk').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)open(b.dataset.n)});
 
