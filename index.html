@@ -455,6 +455,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .tact svg{width:22px;height:22px;color:var(--turf)}
 .twk{margin-top:12px;border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center}
 .twk h4{margin:0 0 10px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.twh label{position:relative;display:inline-flex;align-items:center;gap:4px;cursor:pointer;padding:4px 10px;margin:-4px 0;border-radius:999px;background:var(--turf2);color:var(--ink)}
+.twh svg{width:14px;height:14px}.twh select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer;min-height:0;padding:0;border:0}
 .twr{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 .twt{display:flex;align-items:center;gap:10px}.twt.r{justify-content:flex-end;text-align:right}
 .twt b{display:block;font-family:"Saira Condensed",sans-serif;font-size:30px;line-height:1}.twt small{font-size:12px;color:var(--mut)}
@@ -1039,11 +1041,36 @@ const betaOn=()=>{try{return isBeta()&&localStorage.getItem('rb-beta-swap')==='1
 const LKEY=id=>`rb-lu-${id}-${E.week}`;
 const lget=id=>{try{return JSON.parse(localStorage.getItem(LKEY(id))||'{}')}catch(e){return {}}};
 function lineupOf(id){const r=(E.rosters[id]||[]).map(p=>p.slice());if(betaOn()&&myTeam()===id){const o=lget(id);r.forEach(p=>{if(o[p[5]]!=null)p[2]=o[p[5]]})}return r}
+/* week picker on the Team tab: past weeks load that week's lineup from ESPN (week-lineup Edge Function) */
+let twWk=null;const WKL={};
+const WCHEV='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const wkName=w=>{const R=E.regWeeks||14;return w===R+1?'Round 1':w===R+2?'Semifinal':w===R+3?'Final':'Week '+w};
+function wkHead(w){const opts=Array.from({length:E.week},(_,i)=>E.week-i).map(x=>`<option value="${x}"${x===w?' selected':''}>Week ${x}${x===E.week?' (this week)':''}</option>`).join('');
+  return `<h4 class="twh"><label>Week ${w}${WCHEV}<select id="twsel" aria-label="Pick a week">${opts}</select></label></h4>`}
+async function loadWeek(id,w){const k=id+':'+w;if(WKL[k]&&!WKL[k].err)return;WKL[k]={loading:1};
+  try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/week-lineup?wk=${w}&team=${id}`)).json();if(j.error)throw 0;WKL[k]=j}catch(e){WKL[k]={err:1}}
+  if(twWk===w&&tsel===id)drawTeams()}
+function pastWeekHTML(t){const w=twWk,d=WKL[tsel+':'+w];if(!d){loadWeek(tsel,w)}
+  const H=(H2H_HIST||[]).find(r=>r[0]===2026&&r[1]===w&&(r[2]===t.n||r[4]===t.n));
+  let myS=null,opS=null,oppN=null;
+  if(d&&d.me){myS=d.me.s;if(d.opp){opS=d.opp.s;oppN=TM[d.opp.id]&&TM[d.opp.id].n}}
+  else if(H){const home=H[2]===t.n;myS=home?H[3]:H[5];opS=home?H[5]:H[3];oppN=home?H[4]:H[2]}
+  const res=myS!=null&&opS!=null&&w<E.week?(myS>opS?'Won':myS<opS?'Lost':'Tied'):'';
+  const ot=oppN&&E.teams.find(x=>x.n===oppN);
+  const card=`<div class="twk">${wkHead(w)}${oppN?`<div class="twr"><span class="twt">${AV(t.n)}<span><b>${dec(myS||0)}</b><small>${w<E.week?'Final':''}</small></span></span><span class="sbvs">vs</span><span class="twt r"><span><b>${dec(opS||0)}</b><small>${w<E.week?'Final':''}</small></span><button class="mx-t tw-o" data-n="${esc(oppN)}">${AV(oppN)}</button></span></div><p class="twn">${res?res+' · ':''}${wkName(w)} vs ${ot?esc(ot.t)+' · ':''}${esc(oppN)}</p>`:(d&&!d.loading&&!d.err)?'<p class="twn">Bye this week</p>':''}<p class="twn"><button class="lnk" id="twnow">Back to this week</button></p></div>`;
+  if(!d||d.loading)return card+'<p class="gn" style="margin-top:18px">Loading Week '+w+' lineup…</p>';
+  if(d.err)return card+'<p class="gn" style="margin-top:18px">Couldn’t load that week from ESPN. Try again in a minute.</p>';
+  if(!d.me)return card;
+  const r=d.me.r,st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
+  const row=(p,bench)=>{const lab=bench?(p[2]===21?'IR':'BN'):SLOT[p[2]]||p[1],L=pLog(p[5]);
+    return `<div class="lr fin${p[2]===21?' ir':''}"><i class="slot p-${String(bench?p[1]:SLOT[p[2]]||p[1]).replace(/[^A-Z]/g,'')}">${esc(lab)}</i><span class="lrm tap" data-pid="${p[5]||''}"><span class="hw">${headshot(p[0],0,p[5])}</span><span class="lrn"><b>${esc(p[0])}</b><small>${L&&L.tm?esc(L.tm)+' · ':''}${esc(p[1])}</small></span></span><span class="lrp"><b>${p[3]!=null?Number(p[3]).toFixed(2):'—'}</b><small>${p[6]!=null?'proj '+Number(p[6]).toFixed(2):''}</small></span></div>`};
+  const bpts=bn.reduce((s,p)=>s+(+p[3]||0),0);
+  return card+`<h4 class="lh">Starters</h4>${st.map(p=>row(p)).join('')}<h4 class="lh">Bench${bn.length?` · ${bpts.toFixed(2)} pts`:''}</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4 class="lh">Injured reserve</h4>'+ir.map(p=>row(p,1)).join(''):''}`}
 function drawTeams(){
   const me0=myTeam();
   if(me0){$('tpick').hidden=tsel===me0;$('tpick').innerHTML=tsel===me0?'':`<button data-id="${me0}">← Back to my team</button>`;$('teamh').textContent=tsel===me0?'My team':TM[tsel].n+'’s team'}
   else{$('tpick').hidden=false;$('teamh').textContent='Teams';$('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}${rings(titles(t.n).length)}</button>`).join('')}
-  const t=TM[tsel],r=lineupOf(tsel),g=wkGame(tsel),mine=myTeam()===tsel,beta=mine&&betaOn();
+  const t=TM[tsel],r=lineupOf(tsel),g=wkGame(tsel),mine=myTeam()===tsel,beta=mine&&betaOn(),past=twWk!=null&&twWk!==E.week;
   const st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
   const opp=g?(g.h===tsel?g.a:g.h):null,myS=g?(g.h===tsel?g.hs:g.as):0,opS=g?(g.h===tsel?g.as:g.hs):0;
   const myP=beta?st.reduce((s,p)=>s+(+p[3]||0),0):(g?(g.h===tsel?g.hp:g.ap):null),opP=g?(g.h===tsel?g.ap:g.hp):null;
@@ -1055,13 +1082,14 @@ function drawTeams(){
     const onF=lv.state==='live'&&onField(p);return `<div class="lr${sel&&!e&&!on?' dim':''}${p[2]===21?' ir':''}${lv.state==='live'?' lvp':lv.state==='final'?' fin':''}${onF?' onf':''}"><i class="slot p-${String(bench?p[1]:SLOT[p[2]]||p[1]).replace(/[^A-Z]/g,'')}">${esc(bench?(p[2]===21?'IR':'BN'):SLOT[p[2]]||p[1])}</i>${sw}<span class="lrm tap" data-pid="${p[5]||''}"><span class="hw">${headshot(p[0],0,p[5])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><span class="lrn"><b>${esc(p[0])}</b><small>${esc((pLog(p[5])||{}).tm||'')} · ${esc(p[1])}${injTag(p,lv)}</small><small class="lrl">${lv.state==='live'||lv.state==='final'?gameHTML(p,lv)+(statLine(p)?' · '+esc(statLine(p)):''):esc(lv.line)}</small></span></span><span class="lrp"><b>${lv.pts!=null?Number(lv.pts).toFixed(2):'—'}</b><small>${projTxt(p,lv)}</small></span></div>`};
   $('tcard').innerHTML=`<div class="th2"><span class="thav">${AV(t.n,'lg')}<em>${t.seed}</em></span><div><h3>${esc(t.t)}</h3><span>${esc(t.n)}${rings(titles(t.n).length)} · ${t.w}–${t.l}${sk?' · Streak: '+sk:''} · ${ord(t.seed)} seed</span></div></div>
 <div class="tact"><a href="${ESPNF}/trade?leagueId=${LID}&teamId=${tsel}" target="_blank" rel="noopener"><svg viewBox="0 0 20 20"><path d="M6 3 2.5 6.5 6 10M2.5 6.5H14M14 10l3.5 3.5L14 17m3.5-3.5H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Trades</a><a href="${ESPNF}/players/add?leagueId=${LID}" target="_blank" rel="noopener"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 6v4l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Waivers</a><a href="${ESPNF}/players/add?leagueId=${LID}" target="_blank" rel="noopener"><svg viewBox="0 0 20 20"><circle cx="8" cy="7" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 17c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6M15.5 6v6M12.5 9h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Add players</a></div>
-<div class="twk"><h4>Week ${E.week}</h4>${opp?`<div class="twr"><span class="twt">${AV(t.n)}<span><b>${dec(myS||0)}</b><small>${myP!=null?myP.toFixed(2):''}</small></span></span><span class="sbvs">vs</span><span class="twt r"><span><b>${dec(opS||0)}</b><small>${opP!=null?opP.toFixed(2):''}</small></span><button class="mx-t tw-o" data-n="${esc(TM[opp].n)}">${AV(TM[opp].n)}</button></span></div><p class="twn">vs ${esc(TM[opp].t)} · ${esc(TM[opp].n)}</p>`:g?'<p class="twn">Bye this week</p>':'<p class="twn">No game this week</p>'}
+${past?pastWeekHTML(t):`<div class="twk">${wkHead(E.week)}${opp?`<div class="twr"><span class="twt">${AV(t.n)}<span><b>${dec(myS||0)}</b><small>${myP!=null?myP.toFixed(2):''}</small></span></span><span class="sbvs">vs</span><span class="twt r"><span><b>${dec(opS||0)}</b><small>${opP!=null?opP.toFixed(2):''}</small></span><button class="mx-t tw-o" data-n="${esc(TM[opp].n)}">${AV(TM[opp].n)}</button></span></div><p class="twn">vs ${esc(TM[opp].t)} · ${esc(TM[opp].n)}</p>`:g?'<p class="twn">Bye this week</p>':'<p class="twn">No game this week</p>'}
 ${mine?`<div class="twb"><a class="btnr" href="${lu}" target="_blank" rel="noopener">Set lineup on ESPN</a>${isBeta()?`<label class="beta"><input type="checkbox" id="betasw"${beta?' checked':''}> 2027 preview: swap here</label>`:''}</div>${beta?'<p class="twn" style="margin-top:6px">Preview swaps are saved on this phone only and don’t change ESPN.'+(Object.keys(lget(tsel)).length?' <button class="lnk" id="lureset">Reset to ESPN lineup</button>':'')+'</p>':''}`:''}</div>
 <h4 class="lh">Starters${sel?' · tap a highlighted player to swap':''}</h4>${st.map(p=>row(p)).join('')}
-<h4 class="lh">Bench</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4 class="lh">Injured reserve</h4>'+ir.map(p=>row(p,1)).join(''):''}`;
+<h4 class="lh">Bench</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4 class="lh">Injured reserve</h4>'+ir.map(p=>row(p,1)).join(''):''}`}`;
   drawUpd();
 }
 $('tcard').addEventListener('click',e=>{
+  if(e.target.closest('#twnow')){twWk=null;drawTeams();return}
   const o=e.target.closest('.tw-o');if(o){open(o.dataset.n);return}
   if(e.target.closest('#lureset')){try{localStorage.removeItem(LKEY(tsel))}catch(x){}swapSel=null;drawTeams();return}
   const b=e.target.closest('[data-swap]');if(!b)return;e.stopPropagation();
@@ -1074,7 +1102,7 @@ $('tcard').addEventListener('click',e=>{
   try{localStorage.setItem(LKEY(tsel),JSON.stringify(o2))}catch(x){}
   swapSel=null;drawTeams();
 },true);
-$('tcard').addEventListener('change',e=>{if(e.target.id==='betasw'){try{localStorage.setItem('rb-beta-swap',e.target.checked?'1':'0')}catch(x){}swapSel=null;drawTeams()}});
+$('tcard').addEventListener('change',e=>{if(e.target.id==='twsel'){const w=+e.target.value;twWk=w===E.week?null:w;swapSel=null;drawTeams();return}if(e.target.id==='betasw'){try{localStorage.setItem('rb-beta-swap',e.target.checked?'1':'0')}catch(x){}swapSel=null;drawTeams()}});
 function openLog(pid,fb,tab){LASTLOG=[pid,fb];
   const L=pLog(pid),rp=Object.values(E.rosters).flat().find(p=>String(p[5])===String(pid))||fb||[];
   const name=L?L.n:rp[0]||'Player',pos=L?L.pos:rp[1]||'',rk=rp[4],own=ownerOf(pid);
