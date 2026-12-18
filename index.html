@@ -1063,7 +1063,7 @@ function pastWeekHTML(t){const w=twWk,d=WKL[tsel+':'+w];if(!d){loadWeek(tsel,w)}
   if(!d.me)return card;
   const r=d.me.r,st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
   const row=(p,bench)=>{const lab=bench?(p[2]===21?'IR':'BN'):SLOT[p[2]]||p[1],L=pLog(p[5]);
-    return `<div class="lr fin${p[2]===21?' ir':''}"><i class="slot p-${String(bench?p[1]:SLOT[p[2]]||p[1]).replace(/[^A-Z]/g,'')}">${esc(lab)}</i><span class="lrm tap" data-pid="${p[5]||''}"><span class="hw">${headshot(p[0],0,p[5])}</span><span class="lrn"><b>${esc(p[0])}</b><small>${L&&L.tm?esc(L.tm)+' · ':''}${esc(p[1])}</small></span></span><span class="lrp"><b>${p[3]!=null?Number(p[3]).toFixed(2):'—'}</b><small>${p[6]!=null?'proj '+Number(p[6]).toFixed(2):''}</small></span></div>`};
+    return `<div class="lr${p[2]===21?' ir':''}"><i class="slot p-${String(bench?p[1]:SLOT[p[2]]||p[1]).replace(/[^A-Z]/g,'')}">${esc(lab)}</i><span class="lrm tap" data-pid="${p[5]||''}"><span class="hw">${headshot(p[0],0,p[5])}</span><span class="lrn"><b>${esc(p[0])}</b><small>${L&&L.tm?esc(L.tm)+' · ':''}${esc(p[1])}</small></span></span><span class="lrp"><b>${p[3]!=null?Number(p[3]).toFixed(2):'—'}</b><small>${p[6]!=null?'proj '+Number(p[6]).toFixed(2):''}</small></span></div>`};
   const bpts=bn.reduce((s,p)=>s+(+p[3]||0),0);
   return card+`<h4 class="lh">Starters</h4>${st.map(p=>row(p)).join('')}<h4 class="lh">Bench${bn.length?` · ${bpts.toFixed(2)} pts`:''}</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4 class="lh">Injured reserve</h4>'+ir.map(p=>row(p,1)).join(''):''}`}
 function drawTeams(){
