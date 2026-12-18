@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218181613">
+<meta name="rb-build" content="20261218181902">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -338,10 +338,9 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <section class="band" id="playoffs" data-v="feed" data-ov="odds"><div class="wrap">
 <h2>2026 title odds</h2>
 
-<div class="sim"><div>
+<div class="sim" style="grid-template-columns:minmax(0,1fr)"><div hidden>
 <!-- Odds settings are fixed: 80% ESPN projection, ±30 point weekly swing -->
 <input type="hidden" id="pw" value="80"><input type="hidden" id="sd" value="30"><span id="pwv" hidden></span><span id="sdv" hidden></span>
-<div class="row"><button id="run">Run again</button></div>
 </div><div><div class="row chips" id="fmt" style="margin-bottom:6px"></div><p class="sub" style="font-size:13px;margin:0">Fair odds, no bookmaker margin.</p><div class="board" id="srows" style="margin:0"></div></div></div>
 <h2 style="margin-top:36px;font-size:28px" id="lnh">This week's lines</h2>
 <p class="sub" id="lns"></p>
@@ -913,7 +912,11 @@ $('tpick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)
 let SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
 const seasonAvg=id=>{const m=M.find(x=>x.n===TM[id].n);return m.pf[5]/(E.regWeeks||14)};
 function mean(id){const a=seasonAvg(id),p=projOf(id),w=+$('pw').value/100;return p==null?a:w*p+(1-w)*a}
-function gauss(){let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*Math.random())}
+// Seeded random numbers: the simulation gives the same odds every time for the same inputs, so odds only move when
+// ESPN projections, scores, injuries or results change (not from re-rolling the dice).
+const seeded=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+let RNG=seeded(2026);
+function gauss(){let u=0;while(!u)u=RNG();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*RNG())}
 const FMT=[{k:'us',l:'American'},{k:'dec',l:'Decimal'},{k:'pct',l:'Percent'}];let fm='us';
 const ml=p=>{if(p<=0)return 'Out';if(p>=1)return 'Won';const v=p>=.5?-100*p/(1-p):100*(1-p)/p,r=Math.round(v/5)*5;return r>0?'+'+r:'−'+Math.abs(r)};
 const odds=p=>p<=0?'Out':p>=1?'Won':fm==='pct'?(p*100).toFixed(1)+'%':fm==='dec'?(1/p).toFixed(2):ml(p);
@@ -921,6 +924,7 @@ const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152
 const Phi=x=>.5*(1+erf(x/Math.SQRT2));
 let last=null;
 function runSim(){
+  RNG=seeded(2026);
   const sd=+$('sd').value,B=E.bracket||{},N=20000,mu={},w={};
   SEEDS.forEach(t=>{mu[t.id]=mean(t.id);w[t.id]=0});
   const play=(a,b)=>mu[a]+sd*gauss()>mu[b]+sd*gauss()?a:b;
@@ -1447,7 +1451,7 @@ function drawLines(){
 const lbl=()=>{$('sdv').textContent='±'+$('sd').value+' pts';$('pwv').textContent=$('pw').value+'%'};
 ['sd','pw'].forEach(k=>{$(k).addEventListener('input',()=>{lbl();drawLines()});$(k).addEventListener('change',runSim)});
 lbl();
-$('run').addEventListener('click',runSim);
+
 $('srows').addEventListener('click',e=>{const b=e.target.closest('.br');if(b)open(b.dataset.n)});
 
 $('eras').addEventListener('click',e=>{const b=e.target.closest('button');if(b){era=b.dataset.k;drawRec()}});
