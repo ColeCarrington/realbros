@@ -1,6 +1,6 @@
 // Real Bros ESPN sync, as a Supabase Edge Function.
 // Pulls this season from ESPN and writes it to league_data (rows 'espn' and 'h2h').
-// Called every 15 minutes by pg_cron (see supabase/cron.sql) and by the app's Refresh button.
+// Called by pg_cron (see supabase/cron.sql): every minute on game days, every 15 minutes otherwise, and by the app's Refresh button.
 //
 // Setup: Supabase dashboard -> Edge Functions -> Deploy a new function -> Via editor.
 // Name it espn-sync, paste this whole file, deploy. Then in the function's Details,
@@ -11,7 +11,7 @@ const LEAGUE = 151544936;
 const SEASON = 2026;
 const NAMES: Record<number, string> = {1:'Blake',2:'Vlaad',3:'Sam',4:'Cole',5:'Tyler',6:'Luca',7:'Ryan',8:'Jonny',9:'Andrew',10:'Evan'};
 const POS: Record<number, string> = {1:'QB',2:'RB',3:'WR',4:'TE',5:'K',16:'D/ST'};
-const MIN_GAP_MS = 60_000; // ignore calls within a minute of the last sync
+const MIN_GAP_MS = 45_000; // ignore calls within 45 seconds of the last sync (the timer runs every minute on game days)
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;

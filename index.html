@@ -135,7 +135,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .pl{display:grid;grid-template-columns:3.6em minmax(0,1fr) auto;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
 .pl i{font-style:normal;font-size:12px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center;color:var(--mut);background:var(--turf2)}
 .pl span{display:flex;align-items:center;gap:10px;min-width:0}.pl .pn{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hs{width:34px;height:34px;border-radius:50%;object-fit:cover;background:#fff;border:1px solid var(--line);flex:none}
+.hs{width:34px;height:34px;border-radius:50%;object-fit:cover;object-position:top;background:var(--turf2);border:1px solid var(--line);flex:none}
 .hw{position:relative;flex:none;display:inline-flex}.hw .rk{position:absolute;top:-6px;left:-8px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:var(--bg);border:1px solid var(--line);font:700 11px/17px system-ui,sans-serif;color:var(--ink);text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .mx-r sup{flex:none;font-size:10px;font-weight:700;color:var(--mut);margin:0 3px}.mx-r span:has(u){display:flex;align-items:center}.mx-r span:last-child:has(u){justify-content:flex-end}.mx-r u{text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hs.ph{display:grid;place-items:center;text-decoration:none;background:var(--turf2);color:var(--mut);font-size:12px;font-weight:700}
@@ -629,6 +629,7 @@ function show(v){
   document.querySelectorAll('[data-v]').forEach(el=>el.classList.toggle('on',el.dataset.v===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);
+  if(v==='matchups')requestAnimationFrame(mxScroll);
 }
 function go(v){if(location.hash==='#'+v)show(v);else location.hash=v}
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
@@ -671,7 +672,7 @@ const SLOT={0:'QB',2:'RB',3:'FLEX',4:'WR',6:'TE',16:'D/ST',17:'K',23:'FLEX',20:'
 const ORDER=[0,2,4,6,3,23,16,17];
 const wkGame=id=>E.games.find(g=>g.wk===E.week&&(g.h===id||g.a===id));
 const projOf=id=>{const g=wkGame(id);return g?(g.h===id?g.hp:g.ap):null};
-// Player headshots: img/players/<lowercase-name-with-dashes>.jpg, listed in img/players/list.json
+// Player headshots: img/players/<lowercase-name-with-dashes>.png (transparent), listed in img/players/list.json
 let HS=new Set();
 fetch('img/players/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(l=>{HS=new Set(l);try{drawTeams()}catch(e){}}).catch(()=>{});
 const pslug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -760,7 +761,7 @@ const ESPNF='https://fantasy.espn.com/football',LID=151544936;
 const pLog=pid=>LOGS&&LOGS.players&&LOGS.players[pid];
 const kick=t=>{const d=new Date(t);return d.toLocaleDateString('en-CA',{weekday:'short'})+' '+d.toLocaleTimeString('en-CA',{hour:'numeric',minute:'2-digit'}).replace(/\s?([ap])\.?m\.?/i,(m,a)=>a.toLowerCase()==='a'?' am':' pm')};
 const dec=v=>{const s=(+v||0).toFixed(2).split('.');return `${s[0]}<span class="d">.${s[1]}</span>`};
-const headshot=(name,cls)=>HS.has(pslug(name))?`<img class="hs${cls?' '+cls:''}" src="img/players/${pslug(name)}.jpg" alt="" loading="lazy">`:`<u class="hs ph${cls?' '+cls:''}" aria-hidden="true">${esc(String(name).split(' ').map(w=>w[0]||'').join('').slice(0,2))}</u>`;
+const headshot=(name,cls)=>HS.has(pslug(name))?`<img class="hs${cls?' '+cls:''}" src="img/players/${pslug(name)}.png" alt="" loading="lazy">`:`<u class="hs ph${cls?' '+cls:''}" aria-hidden="true">${esc(String(name).split(' ').map(w=>w[0]||'').join('').slice(0,2))}</u>`;
 function liveOf(p){
   const L=pLog(p[5]),g=L&&L.g.find(x=>x[0]===E.week);
   const pts=g&&g[3]!=null?g[3]:null;let line='',state='pre';
@@ -779,23 +780,26 @@ const SLOTOK={0:['QB'],2:['RB'],4:['WR'],6:['TE'],23:['RB','WR','TE'],3:['RB','W
 const canFill=(slot,pos)=>{const a=SLOTOK[slot];return a===null||(a&&a.includes(pos))};
 
 /* ---------- matchups: scoreboard carousel + side-by-side starters ---------- */
-let mxSel=null;
+let mxSel=null,mxMe;
+function mxScroll(){const x=$('sbx');if(!x)return;const i=[...x.children].findIndex(c=>+c.dataset.h===mxSel);if(i>=0)x.scrollLeft=x.children[i].offsetLeft-x.offsetLeft}
 function drawMatchups(){
   const sd=+$('sd').value,me=myTeam();
+  if(me!==mxMe){mxMe=me;mxSel=null}
   const all=E.games.filter(g=>g.wk===E.week);
-  const gs=all.slice().sort((a,b)=>((b.h===me||b.a===me)-(a.h===me||a.a===me))||(!a.a-!b.a)||(a.tier===b.tier?0:a.tier==='W'?-1:1)||(TM[a.h].seed-TM[b.h].seed));
+  const isMe=g=>me!=null&&(g.h===me||g.a===me);
+  const gs=all.slice().sort((a,b)=>(isMe(b)-isMe(a))||(!a.a-!b.a)||(a.tier===b.tier?0:a.tier==='W'?-1:1)||(TM[a.h].seed-TM[b.h].seed));
   $('mxh').textContent=`Week ${E.week}`;
   if(!gs.length){$('mx').innerHTML='<p class="sub">No games this week.</p>';return}
   if(mxSel==null||!gs.some(g=>g.h===mxSel))mxSel=gs[0].h;
   const wp=g=>g.win?(g.win===g.h?1:0):Phi((mean(g.h)-mean(g.a))/(sd*Math.SQRT2));
   const side=(id,pts,pj,p,right)=>`<div class="sbt${right?' r':''}"><span class="sbav">${AV(TM[id].n)}<em>${TM[id].seed}</em></span><div class="sbsc"><b>${dec(pts)}</b><small>${pj!=null?pj.toFixed(2):''}</small></div><div class="sbnm"><b>${esc(TM[id].t)}</b><small>${esc(TM[id].n)} · ${TM[id].w}–${TM[id].l}</small></div>${dotsHTML(id)}</div>`;
   const byeSide=`<div class="sbt r sbye"><div class="sbsc"></div><span class="sbav"><span class="av bye">BYE</span></span><div class="sbnm"><b>No opponent</b><small>Bye week</small></div></div>`;
-  const card=g=>{const mine=g.h===me||g.a===me;
+  const card=g=>{const mine=isMe(g);
     if(!g.a)return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup · ':''}Bye</span><div class="sbs">${side(g.h,g.hs||0,g.hp,null)}<span class="sbvs">vs</span>${byeSide}</div></div>`;
     const p=wp(g);return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup':g.tier==='W'?'Playoffs':'Consolation'}${g.win?' · Final':''}</span><div class="sbs">${side(g.h,g.hs||0,g.hp,p)}<span class="sbvs">vs</span>${side(g.a,g.as||0,g.ap,1-p,1)}</div>${pollHTML(g)}</div>`};
   $('mx').innerHTML=`<div class="sb" id="sbx">${gs.map(card).join('')}</div><div class="dots">${gs.map(x=>`<i class="${x.h===mxSel?'on':''}"></i>`).join('')}</div><div id="mxs"></div>`;
   drawMxStarters();
-  const x=$('sbx'),idx=gs.findIndex(g=>g.h===mxSel);if(idx>0)x.scrollLeft=x.children[idx].offsetLeft-x.offsetLeft;
+  mxScroll();
 }
 function drawMxStarters(){
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;
@@ -902,7 +906,7 @@ function openLog(pid,fb,tab){
   const parts=String(name).split(' '),first=parts.length>1&&!/D\/ST$/.test(name)?parts[0]:'',last=first?parts.slice(1).join(' '):name;
   const inj=String(L&&L.inj||'ACTIVE').toUpperCase(),hc=/ACTIVE|NORMAL/.test(inj)?['Healthy','ok']:/QUEST/.test(inj)?['Questionable','q']:/DOUBT/.test(inj)?['Doubtful','q']:/RESERVE|IR/.test(inj)?['Injured reserve','out']:/OUT/.test(inj)?['Out','out']:[inj.charAt(0)+inj.slice(1).toLowerCase().replace(/_/g,' '),'q'];
   const played=L?L.g.filter(g=>g[1]!=null&&g[3]!=null&&g[0]<=(LOGS.through||99)):[],tp=played.reduce((s,g)=>s+g[3],0),avg=played.length?tp/played.length:null;
-  const big=HS.has(pslug(name))?`<img class="pbig" src="img/players/${pslug(name)}.jpg" alt="">`:'';
+  const big=HS.has(pslug(name))?`<img class="pbig" src="img/players/${pslug(name)}.png" alt="">`:'';
   $('glh').innerHTML=`<div class="phd"><div class="phl"><h3 id="gltitle">${first?`<span>${esc(first)}</span>`:''}${esc(last)}</h3><small>${esc(L&&L.tm||'')}${L&&L.tm?' · ':''}${esc(pos)}</small>${own?`<small class="pown">${AV(TM[own].n)}${esc(TM[own].t)}</small>`:'<small class="pown">Free agent</small>'}<span class="hchip ${hc[1]}">${esc(hc[0])}</span></div>${big}</div>
 <div class="pstrip"><div><b>${L&&L.bye?L.bye:'—'}</b><span>Bye wk</span></div><div><b>${avg!=null?avg.toFixed(2):'—'}</b><span>Avg pts</span></div><div class="hex"><span>${esc(pos)} rank</span><b>${rk||'—'}</b></div><div><b>${L&&L.own!=null?Number(L.own).toFixed(1):'—'}</b><span>Own %</span></div><div><b>${L&&L.st!=null?Number(L.st).toFixed(1):'—'}</b><span>Start %</span></div></div>
 <div class="ptabs" role="tablist"><button role="tab" data-tab="ov" aria-selected="${tab!=='log'}">Overview</button><button role="tab" data-tab="log" aria-selected="${tab==='log'}">Game log</button></div>`;
@@ -1132,7 +1136,7 @@ function betCard(b){
   return `<div class="bet"><div class="top">${pAv(b.by)}<div><b>${esc(pName(b.by))}</b><small>${(b.legs||[]).length>1?(b.legs.length+'-leg parlay'):'single'} · ${new Date(b.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div><span class="od">${o}</span></div><ul>${(b.legs||[]).map(leg).join('')}</ul><div class="terms">Risks <b>${money(b.stake)}</b> to win <b>${money(w)}</b>. Taker risks ${money(w)} to win ${money(b.stake)}.</div><div class="act">${st}${acts.join('')}</div></div>`}
 function msgCard(m){return `<div class="msg">${pAv(m.by)}<div><b>${esc(pName(m.by))}</b><small>${new Date(m.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>${m.by===uid&&DB?` <button data-delmsg="${esc(m._id)}" class="x" style="min-height:0;font-size:16px" aria-label="Delete message">×</button>`:''}<p>${esc(m.text)}</p></div></div>`}
 function drawFeed(){
-  const items=[...BETS.map(b=>({k:'b',at:b.at||0,v:b})),...CHAT.map(m=>({k:'m',at:m.at||0,v:m}))].sort((a,b)=>b.at-a.at);
+  const items=[...BETS.filter(b=>b.status!=='cancelled').map(b=>({k:'b',at:b.at||0,v:b})),...CHAT.map(m=>({k:'m',at:m.at||0,v:m}))].sort((a,b)=>b.at-a.at);
   $('feed').innerHTML=items.length?items.map(x=>x.k==='b'?betCard(x.v):msgCard(x.v)).join(''):(DB?'<p class="sub" style="margin:0">No bets yet. Build a parlay on the Odds tab and post it here.</p>':'');
   const L=ledger(),ids=Object.keys(L).sort((a,b)=>L[b]-L[a]);
   $('ledger').innerHTML=ids.length?ids.map(k=>`<div>${pAv(k)}<b style="font-weight:600">${esc(pName(k))}</b><span class="${L[k]>=0?'pos':'neg'}">${L[k]>=0?'+':''}${money(L[k])}</span></div>`).join(''):'<p class="sub" style="margin:8px 0 0;font-size:14px">Nothing settled yet.</p>'}
@@ -1151,7 +1155,7 @@ $('chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 function mapRow(r){return {...r,_id:r.id,at:Date.parse(r.at)||0}}
 let meSeen=null;
 async function loadBoard(){if(!DB)return;
-  const [p,b,c]=await Promise.all([DB.from('profiles').select('id,kind,name,claimed,uid'),DB.from('bets').select('*').order('at',{ascending:false}).limit(150),DB.from('chat').select('*').order('at',{ascending:false}).limit(150)]);
+  const [p,b,c]=await Promise.all([DB.from('profiles').select('id,kind,name,claimed,uid'),DB.from('bets').select('*').neq('status','cancelled').order('at',{ascending:false}).limit(150),DB.from('chat').select('*').order('at',{ascending:false}).limit(150)]);
   if(!p.error){PL={};let mine=null;p.data.forEach(r=>{PL[r.id]={role:r.kind,team:r.kind==='m'?r.name:null,name:r.name,claimed:r.claimed};if(r.uid&&r.uid===SUID)mine=r.id});uid=mine}
   if(!b.error)BETS=b.data.map(mapRow);if(!c.error)CHAT=c.data.map(mapRow);
   drawWho();drawFeed();if(!$('gate').hidden)drawGate();loadPicks();
@@ -1180,6 +1184,8 @@ async function initBets(){
   if(!uid&&!lsg('rb-browse'))openGate();
   DB.channel('rb').on('postgres_changes',{event:'*',schema:'public',table:'bets'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'chat'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'profiles'},()=>soon(loadBoard)).on('postgres_changes',{event:'*',schema:'public',table:'league_data'},()=>soon(loadData)).on('postgres_changes',{event:'*',schema:'public',table:'picks'},()=>soon(loadPicks)).subscribe();
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadData();loadBoard()}});
+  // Backup for live scoring if the realtime push drops: reload every minute on game days (Thu, Sat, Sun, Mon, Toronto time) while the app is open.
+  setInterval(()=>{if(document.visibilityState!=='visible')return;const d=new Date().toLocaleDateString('en-US',{weekday:'short',timeZone:'America/Toronto'});if(['Thu','Sat','Sun','Mon'].includes(d))loadData()},60000);
 }
 drawMatchups();drawBracket();drawUpd();setSv('table');setOv('odds');show(location.hash.slice(1));
 initBets();
