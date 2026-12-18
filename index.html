@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217225742">
+<meta name="rb-build" content="20261217230525">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -75,15 +75,15 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .mv{display:block;font-size:13px;font-weight:400;color:var(--mut);line-height:1.3;margin-top:1px}
 .val{text-align:right;font-family:"Saira Condensed",sans-serif;font-size:22px}
 </style>
-<div class="band" data-v="standings" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg" role="tablist"><button role="tab" data-s="table">Standings</button><button role="tab" data-s="bracket">Playoffs</button><button role="tab" data-s="power">Power ranking</button></div></div></div>
-<section class="band" id="board" data-v="standings" data-sv="table"><div class="wrap">
+<div class="band" data-v="league" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg" role="tablist"><button role="tab" data-s="table">Standings</button><button role="tab" data-s="bracket">Playoffs</button><button role="tab" data-s="power">Power</button><button role="tab" data-s="history">League history</button></div></div></div>
+<section class="band" id="board" data-v="league" data-sv="table"><div class="wrap">
 <h2>Standings</h2>
 <select id="season" aria-label="Season" style="margin-bottom:10px"></select>
 <div class="row chips" id="metrics"></div>
 <p id="note" class="sub" style="margin:12px 0 0;font-size:14px"></p>
 <div class="board" id="rows"></div>
 </div></section>
-<header class="band" data-v="standings" data-sv="table"><div class="wrap">
+<header class="band" data-v="league" data-sv="table"><div class="wrap">
 <p>Ten managers, six seasons. Finish is regular-season place; a ring marks a title.</p>
 <div class="figs">
 <div><b>5 for 5</b><span>different champions, nobody has repeated</span></div>
@@ -111,7 +111,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .bk-ch{display:block;margin:0 auto;width:calc(50% - 6px);text-align:center;border:1px solid var(--gold);border-radius:12px;padding:12px 8px;background:none;min-height:0;font-weight:400;white-space:normal}
 .bk-ch .av{width:48px;height:48px;margin:0 auto 6px;display:block}.bk-ch b{display:block;font-size:15px}.bk-ch small{color:var(--mut);font-size:12px}
 </style>
-<section class="band" id="bksec" data-v="standings" data-sv="bracket"><div class="wrap">
+<section class="band" id="bksec" data-v="league" data-sv="bracket"><div class="wrap">
 <h2>Playoffs</h2>
 <p class="sub" id="bknote" style="margin:0;font-size:14px"></p>
 <div class="bk" id="bk"></div>
@@ -151,8 +151,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .pl em{font-style:normal;font-size:13px;color:var(--mut)}
 .pl.ir span{color:var(--mut)}
 </style>
-<section class="band" id="teamsec" data-v="managers"><div class="wrap">
-<h2>Managers</h2>
+<section class="band" id="teamsec" data-v="team"><div class="wrap">
+<h2 id="teamh">My team</h2>
 <div class="row chips" id="tpick" style="margin-top:12px"></div>
 <div id="tcard"></div>
 <p class="sub upd" id="tupd" style="margin-top:22px;font-size:13px"></p>
@@ -178,13 +178,19 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .mx-r i{font-style:normal;font-size:11px;font-weight:700;border-radius:6px;padding:3px 0;text-align:center;color:var(--mut);background:var(--turf2)}
 .mx h4{margin:0 0 10px;font-size:13px;color:var(--mut);font-weight:600}
 </style>
+<section class="band" id="plsec" data-v="players"><div class="wrap">
+<h2>Waiver wire</h2>
+<p class="sub" style="margin:4px 0 0;font-size:14px">Players not on a Real Bros roster, most owned across ESPN first. W means on waivers.</p>
+<div class="row chips" id="wvpos" style="margin-top:12px"></div>
+<div id="wvlist"></div>
+</div></section>
 <section class="band" id="mxsec" data-v="matchups"><div class="wrap">
 <h2 id="mxh">This week's matchups</h2>
 <div id="mx"></div>
 <p class="sub upd" id="mxupd" style="font-size:12px;margin:24px 0 0;opacity:.8"></p>
 </div></section>
 
-<section class="band" id="powsec" data-v="standings" data-sv="power"><div class="wrap">
+<section class="band" id="powsec" data-v="league" data-sv="power"><div class="wrap">
 <h2>Build your own power ranking</h2>
 <p class="sub">Slide what matters, or start from a preset.</p>
 <div class="row chips" id="presets" style="margin-bottom:20px"></div>
@@ -224,14 +230,14 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .glog div{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
 .glog small{color:var(--mut)}.glog em{font-style:normal;font-family:"Saira Condensed",sans-serif;font-size:18px}
 </style>
-<section class="band" id="rivsec" data-v="managers" style="padding-top:8px"><div class="wrap">
+<section class="band" id="rivsec" data-v="team" style="padding-top:8px"><div class="wrap">
 <h2>Rivalries</h2>
 <p class="sub" id="rivnote"></p>
 <div class="rv" id="rvlist"></div>
 <div class="rvd" id="rvd"></div>
 </div></section>
 
-<section class="band" id="card" data-v="managers" style="padding-top:8px"><div class="wrap">
+<section class="band" id="card" data-v="team" style="padding-top:8px"><div class="wrap">
 <h2>History</h2>
 <div class="row chips" id="who" hidden></div>
 <div class="card"><div>
@@ -249,7 +255,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .rec b{display:block;font-family:"Saira Condensed",sans-serif;font-size:34px;line-height:1.1}
 .rec p{margin:2px 0 0;font-size:15px}
 </style>
-<section class="band" id="recsec" data-v="records"><div class="wrap">
+<section class="band" id="recsec" data-v="league" data-sv="history"><div class="wrap">
 <h2>Record book</h2>
 <div class="row chips" id="eras" style="margin-top:12px"></div>
 <p class="sub" id="eranote" style="margin:12px 0 0;font-size:14px"></p>
@@ -278,8 +284,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,48px);margin-top:18px}
 @media(max-width:760px){.sim{grid-template-columns:minmax(0,1fr)}}
 </style>
-<div class="band" data-v="odds" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg2" role="tablist"><button role="tab" data-o="odds">Odds</button><button role="tab" data-o="board">Bet board</button></div></div></div>
-<section class="band" id="playoffs" data-v="odds" data-ov="odds"><div class="wrap">
+<div class="band" data-v="feed" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg2" role="tablist"><button role="tab" data-o="board">Bet board</button><button role="tab" data-o="odds">Odds</button></div></div></div>
+<section class="band" id="playoffs" data-v="feed" data-ov="odds"><div class="wrap">
 <h2>2026 title odds</h2>
 <p class="sub">20,000 simulated brackets. Each team's weekly strength blends ESPN's projection for this week with its 2026 average. Finished games count as played.</p>
 <div class="sim"><div>
@@ -323,7 +329,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .pos{color:light-dark(#11795a,#5fd3a8)}.neg{color:var(--turf)}
 .av.sp{display:inline-grid;place-items:center;font-size:13px;font-weight:700;color:var(--mut)}
 </style>
-<section class="band" id="betsec" data-v="odds" data-ov="board"><div class="wrap">
+<section class="band" id="betsec" data-v="feed" data-ov="board"><div class="wrap">
 <h2>Bet board</h2>
 <p class="sub">Post parlays from the Odds tab, take each other's action and talk trash. Join with the league passcode. Bets settle on their own as results come in. No money moves here; settle up yourselves.</p>
 <div id="bwho" class="who"><p class="sub" style="margin:0">Connecting to the bet board…</p></div>
@@ -462,6 +468,9 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .ptabs{display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--line)}
 .ptabs button{flex:1;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;min-height:44px;padding:0;color:var(--mut);font-weight:600;font-size:15px}
 .ptabs button[aria-selected="true"]{color:var(--turf);border-bottom-color:var(--turf)}
+.mgh{display:flex;align-items:center;gap:14px}.mgh .av{width:56px;height:56px}.mgh h3{margin:0;font-size:22px}.mgh small{color:var(--mut);font-size:13px}
+.mgro{margin-top:12px;width:100%}
+#mgrb .wrap{padding:0 14px 16px}#mgrb h2{font-size:18px;margin-top:8px}
 .nws article{margin:12px 14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
 .nws small{font-size:12px;color:var(--mut)}.nws h4{margin:4px 0 6px;font-size:15px;line-height:1.35;font-weight:600}.nws p{margin:0 0 6px;font-size:14px;line-height:1.45;color:var(--mut)}
 .nws a{font-size:13px;color:var(--turf);font-weight:600;text-decoration:none}
@@ -487,6 +496,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 #gerr{color:var(--turf);font-size:14px;min-height:1.2em;margin:12px 0 0}
 #gbrowse{border:0;background:none;color:var(--mut);text-decoration:underline;margin-top:18px;padding:0}
 </style>
+<div class="plog" id="mgr" hidden role="dialog" aria-modal="true" aria-labelledby="mgrt"><div class="sh"><div class="gh" id="mgrh"></div><div class="gb" id="mgrb"></div><div class="pfoot"><button id="mgrx">Close</button></div></div></div>
 <div class="plog" id="glog" hidden role="dialog" aria-modal="true" aria-labelledby="gltitle"><div class="sh"><div class="gh" id="glh"></div><div class="gb" id="glb"></div><div class="pfoot"><button id="glx">Close</button></div></div></div>
 <div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="gbox">
 <h1 id="gtitle">Real <i>Bros</i></h1>
@@ -498,14 +508,14 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <p id="gerr" role="alert"></p>
 <button id="gbrowse">Just browse for now</button>
 </div></div>
-<footer class="band" data-v="records" style="padding-block:0 24px"><div class="wrap sub" style="margin:0;font-size:14px">Data from the league spreadsheet, 2021 to 2026. Luck = points rank minus finish for each season.</div></footer>
+<footer class="band" data-v="league" data-sv="history" style="padding-block:0 24px"><div class="wrap sub" style="margin:0;font-size:14px">Data from the league spreadsheet, 2021 to 2026. Luck = points rank minus finish for each season.</div></footer>
 
 <nav class="tabs" id="tabs" aria-label="Sections">
-<a href="#standings" data-t="standings"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h11M4 18h7"/></svg>Standings</a>
-<a href="#matchups" data-t="matchups"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Matchups</a>
-<a href="#managers" data-t="managers"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Managers</a>
-<a href="#records" data-t="records"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>Records</a>
-<a href="#odds" data-t="odds"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Odds</a>
+<a href="#feed" data-t="feed"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Feed</a>
+<a href="#team" data-t="team"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>Team</a>
+<a href="#matchups" data-t="matchups"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>Matchup</a>
+<a href="#players" data-t="players"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c.6-3.5 3-5.5 6-5.5s5.4 2 6 5.5M15 14.6c2.6.2 4.6 2 5 5.4"/></svg>Players</a>
+<a href="#league" data-t="league"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>League</a>
 </nav>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
@@ -643,7 +653,7 @@ function drawCard(){if(typeof drawRiv==='function'&&typeof E!=='undefined')setTi
   const lo=1200,hi=1900;
   $('cols').innerHTML=Y.map((y,i)=>{const h=Math.max(12,(m.pf[i]-lo)/(hi-lo)*100),g=champ[y]===m.n;return `<div class="col${i===3?' era':''}"><div class="bar${g?' g':''}" style="height:${h.toFixed(1)}%">${m.pl[i]}</div><small><b>${Math.round(m.pf[i])}</b><br>${y}</small></div>`}).join('');
 }
-const VIEWS=['standings','matchups','managers','records','odds'];
+const VIEWS=['feed','team','matchups','players','league'];
 let ov='odds';
 function setOv(x){ov=x;document.querySelectorAll('[data-ov]').forEach(el=>el.classList.toggle('sv-off',el.dataset.ov!==ov));document.querySelectorAll('#seg2 button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.o===ov)))}
 $('seg2').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setOv(b.dataset.o);window.scrollTo(0,0)}});
@@ -651,11 +661,14 @@ let sv='table';
 function setSv(x){sv=x;document.querySelectorAll('[data-sv]').forEach(el=>el.classList.toggle('sv-off',el.dataset.sv!==sv));document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.s===sv)))}
 $('seg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSv(b.dataset.s)});
 function show(v){
-  if(v==='power'){setSv('power');v='standings'}
-  if(v==='playoffs'||v==='bracket'){setSv('bracket');v='standings'}
-  if(v==='teams')v='managers';
-  if(v==='bets'){setOv('board');v='odds'}else if(v==='odds')setOv('odds');
-  if(!VIEWS.includes(v))v='standings';
+  if(v==='standings'){setSv('table');v='league'}
+  if(v==='power'){setSv('power');v='league'}
+  if(v==='playoffs'||v==='bracket'){setSv('bracket');v='league'}
+  if(v==='records'||v==='history'){setSv('history');v='league'}
+  if(v==='teams'||v==='managers')v='team';
+  if(v==='bets'){setOv('board');v='feed'}else if(v==='odds'){setOv('odds');v='feed'}
+  if(!VIEWS.includes(v))v='league';
+  if(v==='players')loadWaivers();
   document.querySelectorAll('[data-v]').forEach(el=>el.classList.toggle('on',el.dataset.v===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);
@@ -663,8 +676,19 @@ function show(v){
 }
 function go(v){if(location.hash==='#'+v)show(v);else location.hash=v}
 window.addEventListener('hashchange',()=>show(location.hash.slice(1)));
-$('tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.t==='managers')toMine()});
-function open(n){who=n;const t=E.teams.find(x=>x.n===n);if(t)tsel=t.id;drawTeams();drawCard();go('managers')}
+$('tabs').addEventListener('click',e=>{const a=e.target.closest('a');if(a&&a.dataset.t==='team')toMine()});
+function open(n){openMgr(n)}
+/* manager card pop-up: his record and history; "See roster" shows his team on the Team tab */
+let mgrPrev=null;
+function openMgr(n){const t=E.teams.find(x=>x.n===n);if(mgrPrev==null)mgrPrev=who;who=n;
+  $('mgrh').innerHTML=`<div class="mgh">${AV(n,'lg')}<div><h3 id="mgrt">${esc(n)}${rings(titles(n).length)}</h3>${t?`<small>${esc(t.t)} · ${t.w}–${t.l} · ${ord(t.seed)} seed</small>`:''}</div></div>${t?`<button class="mgro" data-roster="${t.id}">See roster</button>`:''}`;
+  const w=$('card').querySelector('.wrap');if(w)$('mgrb').appendChild(w);drawCard();$('mgrb').scrollTop=0;
+  if($('mgr').hidden){$('mgr').hidden=false;document.body.style.overflow='hidden'}}
+function closeMgr(){const w=$('mgrb').querySelector('.wrap');if(w)$('card').appendChild(w);$('mgr').hidden=true;document.body.style.overflow='';
+  if(mgrPrev!=null){who=TM[tsel]?TM[tsel].n:mgrPrev;mgrPrev=null;drawCard()}}
+$('mgr').addEventListener('click',e=>{const r=e.target.closest('[data-roster]');if(r){const id=+r.dataset.roster;closeMgr();tsel=id;who=TM[id].n;drawTeams();drawCard();go('team');return}
+  if(e.target.id==='mgr'||e.target.closest('#mgrx'))closeMgr()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mgr').hidden)closeMgr()});
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){who=b.dataset.n;drawCard()}});
 $('rows').addEventListener('click',e=>{const b=e.target.closest('.br');if(b)open(b.dataset.n)});
 $('prows').addEventListener('click',e=>{const b=e.target.closest('.br');if(b)open(b.dataset.n)});
@@ -847,7 +871,7 @@ async function loadPoss(){
     GS=gsn;POSS=s;CLK=k;POSS_AT=Date.now();drawMxStarters();try{drawTeams()}catch(e){}}catch(e){}}
 setInterval(()=>{if(document.visibilityState==='visible'&&anyLive())loadPoss()},20000);
 /* injury tag beside a player's name: Q, D, O, IR, SUSP (nothing when healthy) */
-function injTag(p,lv){const L=pLog(p[5]);const s=String(L&&L.inj||'').toUpperCase();if(!s||/ACTIVE|NORMAL/.test(s))return '';
+function injTag(p,lv){const L=pLog(p[5])||WVP[p[5]];const s=String(L&&L.inj||'').toUpperCase();if(!s||/ACTIVE|NORMAL/.test(s))return '';
   const t=/QUEST/.test(s)?['Q','q','Questionable']:/DOUBT/.test(s)?['D','d','Doubtful']:/RESERVE|^IR/.test(s)?['IR','o','Injured reserve']:/OUT/.test(s)?['O','o','Out']:/SUSP/.test(s)?['SUSP','o','Suspended']:/DAY/.test(s)?['DTD','q','Day to day']:/INJURED/.test(s)?['INJ','q','Injured']:null;
   if(t&&t[1]!=='o'&&lv&&(lv.state==='live'||lv.state==='final'))return ''; // game started: Q/D no longer matter
   return t?`<span class="it it-${t[1]}" title="${t[2]}" aria-label="${t[2]}">${t[0]}</span>`:''}
@@ -945,7 +969,9 @@ const LKEY=id=>`rb-lu-${id}-${E.week}`;
 const lget=id=>{try{return JSON.parse(localStorage.getItem(LKEY(id))||'{}')}catch(e){return {}}};
 function lineupOf(id){const r=(E.rosters[id]||[]).map(p=>p.slice());if(betaOn()&&myTeam()===id){const o=lget(id);r.forEach(p=>{if(o[p[5]]!=null)p[2]=o[p[5]]})}return r}
 function drawTeams(){
-  $('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}${rings(titles(t.n).length)}</button>`).join('');
+  const me0=myTeam();
+  if(me0){$('tpick').hidden=tsel===me0;$('tpick').innerHTML=tsel===me0?'':`<button data-id="${me0}">← Back to my team</button>`;$('teamh').textContent=tsel===me0?'My team':TM[tsel].n+'’s team'}
+  else{$('tpick').hidden=false;$('teamh').textContent='Teams';$('tpick').innerHTML=E.teams.slice().sort((a,b)=>a.seed-b.seed).map(t=>`<button aria-pressed="${t.id===tsel}" data-id="${t.id}">${AV(t.n)}${esc(t.n)}${rings(titles(t.n).length)}</button>`).join('')}
   const t=TM[tsel],r=lineupOf(tsel),g=wkGame(tsel),mine=myTeam()===tsel,beta=mine&&betaOn();
   const st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
   const opp=g?(g.h===tsel?g.a:g.h):null,myS=g?(g.h===tsel?g.hs:g.as):0,opS=g?(g.h===tsel?g.as:g.hs):0;
@@ -982,15 +1008,15 @@ function openLog(pid,fb,tab){
   const L=pLog(pid),rp=Object.values(E.rosters).flat().find(p=>String(p[5])===String(pid))||fb||[];
   const name=L?L.n:rp[0]||'Player',pos=L?L.pos:rp[1]||'',rk=rp[4],own=ownerOf(pid);
   const parts=String(name).split(' '),first=parts.length>1&&!/D\/ST$/.test(name)?parts[0]:'',last=first?parts.slice(1).join(' '):name;
-  const inj=String(L&&L.inj||'ACTIVE').toUpperCase(),hc=/ACTIVE|NORMAL/.test(inj)?['Healthy','ok']:/QUEST/.test(inj)?['Questionable','q']:/DOUBT/.test(inj)?['Doubtful','q']:/RESERVE|IR/.test(inj)?['Injured reserve','out']:/OUT/.test(inj)?['Out','out']:[inj.charAt(0)+inj.slice(1).toLowerCase().replace(/_/g,' '),'q'];
+  const W0=WVP[pid],inj=String((L||W0||{}).inj||'ACTIVE').toUpperCase(),hc=/ACTIVE|NORMAL/.test(inj)?['Healthy','ok']:/QUEST/.test(inj)?['Questionable','q']:/DOUBT/.test(inj)?['Doubtful','q']:/RESERVE|IR/.test(inj)?['Injured reserve','out']:/OUT/.test(inj)?['Out','out']:[inj.charAt(0)+inj.slice(1).toLowerCase().replace(/_/g,' '),'q'];
   const played=L?L.g.filter(g=>g[1]!=null&&g[3]!=null&&g[0]<=(LOGS.through||99)):[],tp=played.reduce((s,g)=>s+g[3],0),avg=played.length?tp/played.length:null;
-  const big=HS.has(pslug(name))?`<img class="pbig" src="img/players/${pslug(name)}.png" alt="">`:'';
+  const big=HS.has(pslug(name))?`<img class="pbig" src="img/players/${pslug(name)}.png" alt="">`:W0?`<img class="pbig" src="${espnImg(W0)}" alt="" onerror="this.remove()">`:'';
   $('glh').innerHTML=`<div class="phd"><div class="phl"><h3 id="gltitle">${first?`<span>${esc(first)}</span>`:''}${esc(last)}</h3><small>${esc(L&&L.tm||'')}${L&&L.tm?' · ':''}${esc(pos)}</small>${own?`<small class="pown">${AV(TM[own].n)}${esc(TM[own].t)}</small>`:'<small class="pown">Free agent</small>'}<span class="hchip ${hc[1]}">${esc(hc[0])}</span></div>${big}</div>
 <div class="pstrip"><div><b>${L&&L.bye?L.bye:'—'}</b><span>Bye wk</span></div><div><b>${avg!=null?avg.toFixed(2):'—'}</b><span>Avg pts</span></div><div class="hex"><span>${esc(pos)} rank</span><b>${rk||'—'}</b></div><div><b>${L&&L.own!=null?Number(L.own).toFixed(1):'—'}</b><span>Own %</span></div><div><b>${L&&L.st!=null?Number(L.st).toFixed(1):'—'}</b><span>Start %</span></div></div>
 <div class="ptabs" role="tablist"><button role="tab" data-tab="ov" aria-selected="${tab!=='log'&&tab!=='news'}">Overview</button><button role="tab" data-tab="log" aria-selected="${tab==='log'}">Game log</button><button role="tab" data-tab="news" aria-selected="${tab==='news'}">News</button></div>`;
   $('glog').dataset.pid=pid;
   if(tab==='news')drawNews(pid);
-  else if(!L){$('glb').innerHTML=`<p class="gn">Stats not loaded yet. They fill in on the next ESPN sync.</p>`}
+  else if(!L){$('glb').innerHTML=W0?`<p class="gn">Not on a Real Bros roster (${W0.st==='W'?'on waivers':'free agent'}). ${W0.avg!=null?W0.avg.toFixed(1)+' points a game this season, ':''}${W0.proj!=null?W0.proj.toFixed(2)+' projected this week. ':''}${W0.own!=null?W0.own.toFixed(1)+'% owned across ESPN.':''}</p><p class="gn"><a href="${ESPNF}/players/add?leagueId=${LID}" target="_blank" rel="noopener" style="color:var(--turf);font-weight:600">Add on ESPN →</a></p>`:`<p class="gn">Stats not loaded yet. They fill in on the next ESPN sync.</p>`}
   else if(tab!=='log'){
     const lv=liveOf(rp.length?rp:[name,pos,20,null,null,pid]),wg=L.g.find(g=>g[0]===E.week),c=LOGS.cur&&LOGS.cur[L.tid];
     const opp=wg&&wg[1]!=null?(wg[2]?'vs ':'@ ')+(LOGS.teams[wg[1]]||''):'Bye';
@@ -1028,6 +1054,23 @@ async function drawNews(pid){
   try{const C=window.RB_CONFIG||{};const r=await fetch(`${C.url}/functions/v1/player-news?id=${encodeURIComponent(pid)}`);const j=await r.json();
     NEWS[pid]={at:Date.now(),items:j.items||[]};show(render(NEWS[pid].items))}
   catch(e){if(!c)show('<p class="gn">Couldn’t load news. Try again in a minute.</p>')}}
+/* waiver wire (Players tab) through the waivers Edge Function */
+const WV={},WVP={},WPOS=['ALL','QB','RB','WR','TE','K','DST'];let wvPos='ALL';
+const espnImg=p=>p.pos==='D/ST'?`https://a.espncdn.com/i/teamlogos/nfl/500/${String(p.tm).toLowerCase()}.png`:`https://a.espncdn.com/i/headshots/nfl/players/full/${p.id}.png`;
+function drawWaivers(){
+  $('wvpos').innerHTML=WPOS.map(k=>`<button aria-pressed="${k===wvPos}" data-k="${k}">${k==='ALL'?'All':k==='DST'?'D/ST':k}</button>`).join('');
+  const c=WV[wvPos];if(!c){$('wvlist').innerHTML='<p class="sub">Loading…</p>';return}
+  if(!c.players.length){$('wvlist').innerHTML='<p class="sub">Couldn’t load the waiver wire. Try again in a minute.</p>';return}
+  $('wvlist').innerHTML=c.players.map(p=>{const fake=[p.n,p.pos,20,p.proj,p.rk,p.id];
+    const img=HS.has(pslug(p.n))?headshot(p.n):`<img class="hs" src="${espnImg(p)}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('u'),{className:'hs ph',textContent:${JSON.stringify(p.n.split(' ').map(w=>w[0]||'').join('').slice(0,2)).replace(/"/g,'&quot;')}}))">`;
+    return `<div class="lr wv" data-wpid="${p.id}"><span class="lrm"><span class="hw">${img}${p.rk?`<sup class="rk">${p.rk}</sup>`:''}</span><span class="lrn"><b>${esc(p.n)}</b><small>${esc(p.tm)} · ${esc(p.pos)}${injTag(fake)}${p.st==='W'?' <span class="it it-q">W</span>':''}</small><small class="lrl">${p.own!=null?p.own.toFixed(1)+'% owned':''}${p.chg?` <span style="color:${p.chg>0?'#16a34a':'var(--mut)'}">${p.chg>0?'▲':'▼'}${Math.abs(p.chg).toFixed(1)}</span>`:''}${p.avg!=null?' · '+p.avg.toFixed(1)+' avg':''}</small></span></span><span class="lrp"><b>${p.proj!=null?p.proj.toFixed(2):'—'}</b><small>proj wk ${c.week}</small></span></div>`}).join('');
+}
+async function loadWaivers(){const k=wvPos,c=WV[k];drawWaivers();if(c&&Date.now()-c.at<3e5)return;
+  try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/waivers?pos=${k}`)).json();
+    WV[k]={at:Date.now(),week:j.week,players:j.players||[]};(j.players||[]).forEach(p=>WVP[p.id]=p)}catch(e){if(!c)WV[k]={at:0,week:0,players:[]}}
+  if(wvPos===k)drawWaivers()}
+$('wvpos').addEventListener('click',e=>{const b=e.target.closest('button');if(b){wvPos=b.dataset.k;loadWaivers()}});
+$('wvlist').addEventListener('click',e=>{const r=e.target.closest('[data-wpid]');if(!r)return;const p=WVP[r.dataset.wpid];if(p)openLog(String(p.id),[p.n,p.pos,20,p.proj,p.rk,p.id],'news')});
 function closeLog(){$('glog').hidden=true;document.body.style.overflow=''}
 $('glog').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){openLog($('glog').dataset.pid,null,t.dataset.tab);return}if(e.target.id==='glog'||e.target.closest('#glx'))closeLog()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('glog').hidden)closeLog()});
@@ -1280,7 +1323,7 @@ async function initBets(){
 const BUILD=(document.querySelector('meta[name=rb-build]')||{}).content;
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/name="rb-build" content="(\d+)"/);if(m&&BUILD&&m[1]!==BUILD)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setInterval(checkUpdate,3e5);
-drawMatchups();drawBracket();drawUpd();setSv('table');setOv('odds');show(location.hash.slice(1));
+drawMatchups();drawBracket();drawUpd();setSv('table');setOv('board');show(location.hash.slice(1));
 initBets();
 }
 </script>
