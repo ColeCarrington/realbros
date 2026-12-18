@@ -73,15 +73,27 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .rk{font-family:"Saira Condensed",sans-serif;font-size:20px;color:var(--mut);grid-row:1/3;align-self:start}
 .nm{font-weight:600;font-size:16px}
 .mv{display:block;font-size:13px;font-weight:400;color:var(--mut);line-height:1.3;margin-top:1px}
+.sttop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.sttop select{flex:1;min-width:0;max-width:260px}
+.svw{display:inline-flex;flex:none;background:var(--turf2);border-radius:999px;padding:3px;margin-left:auto}
+.svw button{min-height:34px;padding:0 14px;border:0;background:none;font-size:14px;color:var(--mut)}
+.svw button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.scax{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 6px}
+.scax label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mut);font-weight:600}
+.scax select{width:100%}
+#scp svg{display:block;width:100%;height:auto;overflow:visible}
+#scp .gl{stroke:var(--line);stroke-width:1}#scp .ml{stroke:var(--mut);stroke-width:1;stroke-dasharray:4 4;opacity:.6}
+#scp text{fill:var(--mut);font:11px Inter,system-ui,sans-serif}#scp .ql{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+#scp .pt{cursor:pointer}#scp .pt circle{fill:none;stroke:var(--bg);stroke-width:2}#scp .pt.g circle{stroke:var(--gold);stroke-width:2.5}
 .val{text-align:right;font-family:"Saira Condensed",sans-serif;font-size:22px}
 </style>
 <div class="band" data-v="league" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg" role="tablist"><button role="tab" data-s="table">Standings</button><button role="tab" data-s="bracket">Playoffs</button><button role="tab" data-s="power">Power</button><button role="tab" data-s="history">History</button></div></div></div>
 <section class="band" id="board" data-v="league" data-sv="table"><div class="wrap">
 <h2>Standings</h2>
-<select id="season" aria-label="Season" style="margin-bottom:10px"></select>
+<div class="sttop"><select id="season" aria-label="Season"></select><div class="svw" id="sview" role="group" aria-label="View"><button data-sw="t" aria-pressed="true">Table</button><button data-sw="c" aria-pressed="false">Chart</button></div></div>
 <div class="row chips" id="metrics"></div>
 <p id="note" class="sub" style="margin:10px 0 0;font-size:12px"></p>
 <div class="board" id="rows"></div>
+<div id="sc" hidden><div class="scax"><label>Across<select id="scx"></select></label><label>Up<select id="scy"></select></label></div><div id="scp"></div><p class="sub" id="scn" style="margin:8px 0 0;font-size:12px"></p></div>
 </div></section>
 <header class="band" data-v="league" data-sv="table"><div class="wrap">
 <p>Ten managers, six seasons. Finish is regular-season place; a ring marks a title.</p>
@@ -646,7 +658,43 @@ function drawBoard(){
   $('note').textContent=NOTE[met]+(sea==='e2'?' 2021–23, two mandatory WR.':sea==='e3'?' Since 2024, three mandatory WR.':!agg()?(+sea<3?' Two mandatory WR this season.':' Three mandatory WR this season.'):'');
 }
 $('metrics').addEventListener('click',e=>{const b=e.target.closest('button');if(b){met=b.dataset.k;drawBoard()}});
-$('season').addEventListener('change',e=>{sea=e.target.value;drawBoard()});
+$('season').addEventListener('change',e=>{sea=e.target.value;drawBoard();if(sview==='c')drawChart()});
+
+/* standings chart: pick two stats, each manager plotted by his photo */
+let sview='t',cx='pf',cy='pa';
+const CLAB={fin:'Finish',rec:'Win %',pf:'Points for',pa:'Points against',diff:'Differential',luck:'Luck'};
+function cval(m,k){if(k==='rec'){const r=agg()?recAgg(m):recOf(m,+sea);return r[0]/((r[0]+r[1])||1)}return val(m,k)}
+function cfmt(k,v){return k==='rec'?(v*100).toFixed(0)+'%':k==='fin'?(agg()?v.toFixed(1):ord(Math.round(v))):fmt(k,v)}
+const tfmt=(k,v)=>k==='pf'||k==='pa'?String(Math.round(v)):k==='fin'?(Number.isInteger(+v.toFixed(6))?ord(Math.round(v)):v.toFixed(1)):cfmt(k,v);
+function nice(lo,hi){const span=hi-lo||1,st=Math.pow(10,Math.floor(Math.log10(span/4))),c=[1,2,2.5,5,10].map(x=>x*st).find(x=>span/x<=5)||st*10;return {lo:Math.floor(lo/c)*c,hi:Math.ceil(hi/c)*c,st:c}}
+function drawChart(){
+  const opt=k=>MET.map(x=>`<option value="${x.k}"${x.k===k?' selected':''}>${CLAB[x.k]}</option>`).join('');
+  $('scx').innerHTML=opt(cx);$('scy').innerHTML=opt(cy);
+  const W=340,H=310,L=44,R=14,T=26,B=34,pw=W-L-R,ph=H-T-B;
+  const pts=M.map(m=>({m,x:cval(m,cx),y:cval(m,cy)}));
+  const ax=k=>{const v=pts.map(p=>k==='x'?p.x:p.y),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||1)*.08;return nice(lo-pad,hi+pad)};
+  const X=ax('x'),Yn=ax('y'),fx=cx==='fin',fy=cy==='fin';
+  const sx=v=>{const f=(v-X.lo)/(X.hi-X.lo);return L+(fx?1-f:f)*pw},sy=v=>{const f=(v-Yn.lo)/(Yn.hi-Yn.lo);return T+(fy?f:1-f)*ph};
+  let g='';
+  for(let v=X.lo;v<=X.hi+1e-9;v+=X.st)g+=`<line class="gl" x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${T+ph}"/><text x="${sx(v)}" y="${T+ph+14}" text-anchor="middle">${tfmt(cx,v)}</text>`;
+  for(let v=Yn.lo;v<=Yn.hi+1e-9;v+=Yn.st)g+=`<line class="gl" x1="${L}" x2="${L+pw}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${tfmt(cy,v)}</text>`;
+  const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));
+  g+=`<line class="ml" x1="${sx(mx)}" x2="${sx(mx)}" y1="${T}" y2="${T+ph}"/><line class="ml" x1="${L}" x2="${L+pw}" y1="${sy(my)}" y2="${sy(my)}"/>`;
+  g+=`<text x="${L+pw/2}" y="${H-2}" text-anchor="middle" style="font-weight:600">${CLAB[cx]}${fx?' (1st on the right)':''} →</text>`;
+  if(cx==='pf'&&cy==='pa'){const q=(x,y,a,t)=>`<text class="ql" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+    g+=q(L+pw-4,T+12,'end','Unlucky')+q(L+pw-4,T+ph-6,'end','Good and lucky')+q(L+4,T+12,'start','Bad and unlucky')+q(L+4,T+ph-6,'start','Lucky')}
+  const r=15,s0=agg()?null:+sea;
+  const dots=pts.map(p=>{const x=sx(p.x),y=sy(p.y),won=s0!==null&&champ[Y[s0]]===p.m.n,id='c'+p.m.n.replace(/\W/g,'');
+    return `<g class="pt${won?' g':''}" data-n="${p.m.n}" role="button" aria-label="${p.m.n}: ${CLAB[cx]} ${cfmt(cx,p.x)}, ${CLAB[cy]} ${cfmt(cy,p.y)}"><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><image href="img/${p.m.n.toLowerCase()}.jpg" x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><circle cx="${x}" cy="${y}" r="${r}"/></g>`}).join('');
+  $('scp').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CLAB[cy]} against ${CLAB[cx]}">${g}<text x="${4}" y="${T-12}" style="font-weight:600">↑ ${CLAB[cy]}${fy?' (1st at top)':''}</text>${dots}</svg>`;
+  $('scn').textContent='Dashed lines are the league average. Tap a manager for his card.'+(s0!==null&&champ[Y[s0]]?' Gold ring: that season’s champion.':'');
+}
+function setSView(v){sview=v;[...$('sview').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.sw===v));
+  const c=v==='c';$('sc').hidden=!c;$('rows').hidden=c;$('metrics').hidden=c;$('note').hidden=c;if(c)drawChart()}
+$('sview').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSView(b.dataset.sw)});
+$('scx').addEventListener('change',e=>{cx=e.target.value;drawChart()});
+$('scy').addEventListener('change',e=>{cy=e.target.value;drawChart()});
+$('scp').addEventListener('click',e=>{const g=e.target.closest('[data-n]');if(g)openMgr(g.dataset.n)});
 
 /* power ranking */
 const PR=[{k:'s',l:'Scoring'},{k:'r',l:'Record (finish)'},{k:'t',l:'Titles'},{k:'l',l:'Luck removed'},{k:'rec',l:'Weight on recent seasons'}];
