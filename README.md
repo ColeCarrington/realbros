@@ -47,5 +47,6 @@ People sign in once per device: league passcode, pick their profile (10 managers
 
 ## Notes
 
+- After changing `index.html`, bump the number in `<meta name="rb-build" content="...">` (any new timestamp). Open apps compare it and reload themselves to the new version.
 - Bets only track who owes whom. No money moves through the app.
 - The anon key in `config.js` is designed to be public; Row Level Security in `schema.sql` decides what visitors can do. Never put the `service_role` key in `config.js`.
