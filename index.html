@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218165026">
+<meta name="rb-build" content="20261218165136">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -228,10 +228,13 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .st span{font-size:13px;color:var(--mut)}
 .cols{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:240px;align-items:end;position:relative}
 .col.era{border-left:1px dashed var(--mut);padding-left:6px;margin-left:-4px;position:relative}
-.col.era::before{content:'3 WR';position:absolute;top:0;left:6px;font-size:12px;font-weight:600;color:var(--turf)}
+.col.era::before{content:'3 WR';position:absolute;top:0;left:6px;font-size:12px;font-weight:600;color:#a855f7}
 .col{display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center}
 .bar{background:light-dark(#3f3f46,#52525b);border-radius:6px 6px 0 0;display:flex;align-items:flex-start;justify-content:center;padding-top:6px;color:#fff;font-family:"Saira Condensed",sans-serif;font-size:20px;transition:height .3s}
+.bar.e2{background:#3b82f6}.bar.e3{background:#a855f7}
 .bar.g{background:var(--gold);color:#18181b}
+.rtop .av.e2{box-shadow:0 0 0 2.5px #3b82f6}.rtop .av.e3{box-shadow:0 0 0 2.5px #a855f7}
+.elg{font-size:12px;color:var(--mut);margin:8px 0 0}
 .col small{display:block;font-size:13px;color:var(--mut);line-height:1.3;margin-top:6px}
 .col small b{color:var(--ink);font-weight:600}
 </style>
@@ -264,7 +267,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <div style="display:flex;align-items:center;gap:14px"><span id="mav"></span><div class="role" id="role"></div></div><p id="rdesc" style="margin:10px 0 0;max-width:60ch"></p>
 <div class="ff"><b>Fun fact</b><p id="ffact"></p></div>
 <div class="st" id="stats"></div></div>
-<div><p class="sub" style="margin-bottom:10px">Points for each season. The number on the bar is his finish; gold is a title. The dashed line marks the switch to three WR.</p><div class="cols" id="cols"></div></div></div>
+<div><p class="sub" style="margin-bottom:10px">Points for each season. The number on the bar is his finish. <span class="lg e2"></span>2-WR era <span class="lg e3"></span>3-WR era; gold is a title.</p><div class="cols" id="cols"></div></div></div>
 <h4 style="margin:24px 0 6px;font-size:13px;color:var(--mut);font-weight:600">Season by season</h4><div class="glog" id="seas"></div>
 </div></section>
 
@@ -800,7 +803,7 @@ function drawCard(){if(typeof drawRiv==='function'&&typeof E!=='undefined')setTi
   const fl=x=>x===1?'Champion':x===2?'Runner-up':x===3?'3rd place':'';
   $('seas').innerHTML=Y.map((y,i)=>`<div><small>${y}</small><span>${ord(m.pl[i])} in the regular season${fl(fp[i])?' <b style="color:'+(fp[i]===1?'var(--gold)':'var(--mut)')+';font-weight:600">\u00b7 '+fl(fp[i])+'</b>':''}</span><em>${recs[i]?recs[i][0]+'\u2013'+recs[i][1]:''}</em></div>`).reverse().join('');
   const lo=1200,hi=1900;
-  $('cols').innerHTML=Y.map((y,i)=>{const h=Math.max(12,(m.pf[i]-lo)/(hi-lo)*100),g=champ[y]===m.n;return `<div class="col${i===3?' era':''}"><div class="bar${g?' g':''}" style="height:${h.toFixed(1)}%">${m.pl[i]}</div><small><b>${Math.round(m.pf[i])}</b><br>${y}</small></div>`}).join('');
+  $('cols').innerHTML=Y.map((y,i)=>{const h=Math.max(12,(m.pf[i]-lo)/(hi-lo)*100),g=champ[y]===m.n;return `<div class="col${i===3?' era':''}"><div class="bar ${i<3?'e2':'e3'}${g?' g':''}" style="height:${h.toFixed(1)}%">${m.pl[i]}</div><small><b>${Math.round(m.pf[i])}</b><br>${y}</small></div>`}).join('');
 }
 const VIEWS=['feed','team','matchups','players','league'];
 let ov='odds';
@@ -888,7 +891,7 @@ function drawRec(){drawChamps();
   const L=R.map(([l,f,v,su])=>{const [fn,src]=Array.isArray(f)?f:[f,all];return {l,list:top(fn,src),v,su}}).filter(x=>x.list.length);
   if(recOpen&&!L.some(x=>x.l===recOpen))recOpen=null;
   $('rec').innerHTML=L.map(({l,list,v,su})=>{const r=list[0],op=recOpen===l;
-    return `<div class="rcx${op?' open':''}"><button class="rch" data-rl="${esc(l)}" aria-expanded="${op}"><h3>${l}${CHV}</h3><b>${v(r)}</b><p><strong>${r.n}, ${r.y}</strong> · ${su(r)}</p></button>${op?`<ol class="rtop">${list.map((x,i)=>`<li data-n="${esc(x.n)}"><span class="rti">${i+1}</span>${AV(x.n)}<span class="rtn"><b>${esc(x.n)}, ${x.y}</b><small>${su(x)}</small></span><span class="rtv">${v(x)}</span></li>`).join('')}</ol>`:''}</div>`}).join('');
+    return `<div class="rcx${op?' open':''}"><button class="rch" data-rl="${esc(l)}" aria-expanded="${op}"><h3>${l}${CHV}</h3><b>${v(r)}</b><p><strong>${r.n}, ${r.y}</strong> · ${su(r)}</p></button>${op?`${era==='all'?'<p class="elg"><span class="lg e2"></span>2-WR era (2021–23) <span class="lg e3"></span>3-WR era (2024–)</p>':''}<ol class="rtop">${list.map((x,i)=>`<li data-n="${esc(x.n)}"><span class="rti">${i+1}</span>${AV(x.n,Y.indexOf(x.y)<3?'e2':'e3')}<span class="rtn"><b>${esc(x.n)}, ${x.y}</b><small>${su(x)}</small></span><span class="rtv">${v(x)}</span></li>`).join('')}</ol>`:''}</div>`}).join('');
 
 }
 
