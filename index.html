@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217204439">
+<meta name="rb-build" content="20261217210606">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -105,7 +105,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .bk-r+.bk-r{border-top:1px solid var(--line)}
 .bk-r .av{width:26px;height:26px}
 .bk-n{overflow:hidden;text-overflow:ellipsis}.bk-n small{color:var(--mut);font-size:12px;margin-right:4px}
-.bk-p{font-family:"Saira Condensed",sans-serif;font-size:18px}.bk-p.pj{color:var(--mut)}
+.bk-p{font-family:"Saira Condensed",sans-serif;font-size:18px;text-align:right;line-height:1.1}.bk-p small{display:block;font-family:Inter,system-ui,sans-serif;font-size:11px;color:var(--mut)}
 .bk-r.w .bk-n{font-weight:700}.bk-r.l{opacity:.45}
 .bk-r.tbd{color:var(--mut);font-size:13px;cursor:default;grid-template-columns:minmax(0,1fr);min-height:45px}
 .bk-ch{display:block;margin:0 auto;width:calc(50% - 6px);text-align:center;border:1px solid var(--gold);border-radius:12px;padding:12px 8px;background:none;min-height:0;font-weight:400;white-space:normal}
@@ -751,10 +751,10 @@ function drawBracket(){
   const row=(id,g,win,live,tbd)=>{
     if(!id)return `<div class="bk-r tbd">${tbd}</div>`;
     const p=g?(g.h===id?[g.hs,g.hp]:[g.as,g.ap]):[0,null];
-    const v=win||live?`<span class="bk-p">${(+p[0]||0).toFixed(1)}</span>`:p[1]!=null?`<span class="bk-p pj">${(+p[1]).toFixed(1)}</span>`:'';
+    const v=!g?'':win?`<span class="bk-p">${(+p[0]||0).toFixed(2)}</span>`:`<span class="bk-p">${(+p[0]||0).toFixed(2)}${p[1]!=null?`<small>${(+p[1]).toFixed(2)}</small>`:''}</span>`;
     return `<button class="bk-r${win?(win===id?' w':' l'):''}" data-n="${esc(nm(id))}">${AV(nm(id))}<span class="bk-n"><small>${sOf(id)}</small>${esc(nm(id))}</span>${v}</button>`};
   const match=(wk,a,b,win,ta,tb,lab)=>{
-    const g=gm(wk,a,b),live=!win&&g&&(+g.hs>0||+g.as>0);
+    const g=gm(wk,a,b),live=!win&&g&&(g.wk===E.week)&&(+g.hs>0||+g.as>0||anyLive());
     const h=lab+' · Week '+wk+(win?' · Final':live?' · Live':'');
     return `<div class="bk-m"><div class="bk-h${live?' live':''}">${h}</div>${row(a,g,win,live,ta)}${row(b,g,win,live,tb)}</div>`};
   const [s1,s2,s3,s4,s5,s6]=S;
@@ -764,7 +764,7 @@ function drawBracket(){
     `<div class="bk-l">${match(R+1,s4,s5,B.r1b,'','','Round 1')+match(R+1,s3,s6,B.r1a,'','','Round 1')}</div>`+V+
     `<div class="bk-l">${match(R+2,s1,B.r1b||null,B.s1,'','Winner of 4 vs 5','Semifinal')+match(R+2,s2,B.r1a||null,B.s2,'','Winner of 3 vs 6','Semifinal')}</div><div class="bk-j"></div>`+
     `<div class="bk-l one">${match(R+3,B.s1||null,B.s2||null,B.f,'Left semifinal winner','Right semifinal winner','Final')}</div>`+'<div class="bk-v" style="grid-template-columns:1fr"><i></i></div>'+ch;
-  $('bknote').textContent=`Top six make it. ${nm(s1)} and ${nm(s2)} have round 1 byes. Grey numbers are ESPN projections. Tap a manager to open his page.`;
+  $('bknote').textContent=`Top six make it. ${nm(s1)} and ${nm(s2)} have round 1 byes. Big numbers are live scores; grey numbers under them are ESPN projections. Tap a manager to open his page.`;
 }
 $('bk').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');if(b)open(b.dataset.n)});
 
