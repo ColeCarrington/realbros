@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217203251">
+<meta name="rb-build" content="20261217204004">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -524,6 +524,25 @@ const M=[
 const HIST={"Blake":[[8,6,"Ballz Deep",1],[6,8,"Ballz Deep",null],[6,8,"Ballz Deep",null],[10,4,"Ballz Deep",null],[11,3,"Ballz Deep",3]],"Vlaad":[[12,2,"Batman and Dobbins",2],[9,5,"Kamara and The Chipmunks",1],[11,3,"The Small Diggs Team",2],[9,5,"Let James Cook",2],[6,8,"Let James Cook",null]],"Evan":[[8,6,"free will fuller",3],[8,6,"FreeDHOP hes innocent",null],[6,8,"FreeDHOP hes innocent",null],[4,10,"Baredick Henry",null],[7,7,"Baredick Henry",1]],"Ryan":[[8,6,"Morning Woods",null],[7,7,"Morning Woods",null],[9,5,"Morning Woods",3],[3,11,"Pitt stank",null],[8,6,"TEU",null]],"Cole":[[8,6,"Coles Team",null],[6,8,"Purdy Sure I Lost",null],[8,6,"DeVon A-Train",null],[6,8,"2 Coopers 1 Kupp",null],[5,9,"Fartin and Tuten",null]],"Tyler":[[8,6,"Coldblooded FC",null],[8,6,"Say Josh Allen",3],[8,6,"Say Josh Allen",null],[9,5,"Lights Kamara Action",null],[5,9,"Lights Kamara Action",null]],"Luca":[[6,8,"kareem pie",null],[4,10,"Demaryus Targaryen",null],[2,12,"Hot Chubb Time Machine",null],[7,7,"Damardiac Arrest",null],[8,6,"Josh Darn It",null]],"Jonny":[[6,8,"Joe Buck yourself",null],[8,6,"BurrowYourChubb",2],[6,8,"whole lotta yup",null],[10,4,"MooreWhiteNabers",3],[8,6,"PasstheBoof",null]],"Sam":[[4,10,"tyreek my meat",null],[8,6,"Larry Titzgerald",null],[7,7,"OnlyFants",1],[5,9,"Jordan Luv",null],[4,10,"OnlyFants",null]],"Andrew":[[2,12,"Christian Pride",null],[6,8,"Taylor made",null],[7,7,"chase that bag",null],[7,7,"Mixon hands with women",1],[8,6,"I choose you Pukachew",2]]};
 const champ={2021:'Blake',2022:'Vlaad',2023:'Sam',2024:'Andrew',2025:'Evan'};
 const $=id=>document.getElementById(id);
+/* Redraws without flicker: these containers update only what changed instead of rebuilding,
+   so photos and animations aren't reloaded on every live update. */
+const _ih=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+function morph(a,b){
+  const an=[...a.childNodes],bn=[...b.childNodes];
+  bn.forEach((y,i)=>{const x=an[i];
+    if(!x){a.appendChild(y);return}
+    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName){a.replaceChild(y,x);return}
+    if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;return}
+    for(const at of [...x.attributes])if(!y.hasAttribute(at.name))x.removeAttribute(at.name);
+    for(const at of [...y.attributes])if(x.getAttribute(at.name)!==at.value)x.setAttribute(at.name,at.value);
+    if(y.hasAttribute('data-own'))return;
+    morph(x,y)});
+  for(let i=an.length-1;i>=bn.length;i--)a.removeChild(an[i]);
+}
+function smooth(el){if(!el||el.__sm)return;el.__sm=1;
+  Object.defineProperty(el,'innerHTML',{configurable:true,get(){return _ih.get.call(this)},
+    set(v){if(!this.firstChild){_ih.set.call(this,v);return}const t=document.createElement('template');_ih.set.call(t,v);morph(this,t.content)}})}
+['rows','prows','who','mav','srows','bk','mx','tpick','tcard','rvlist','rvd','lines','feed','ledger','pickers','stats','seas','cols','rec'].forEach(id=>smooth($(id)));
 const sum=a=>a.reduce((s,v)=>s+v,0),avg=a=>sum(a)/a.length;
 const ord=n=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
 const sg=(v,d)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
@@ -811,12 +830,12 @@ function drawMatchups(){
   const card=g=>{const mine=isMe(g);
     if(!g.a)return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup · ':''}Bye</span><div class="sbs">${side(g.h,g.hs||0,g.hp,null)}<span class="sbvs">vs</span>${byeSide}</div></div>`;
     const p=wp(g);return `<div class="sbc" data-h="${g.h}" aria-current="${g.h===mxSel}"><span class="sbtag">${mine?'Your matchup':g.tier==='W'?'Playoffs':'Consolation'}${g.win?' · Final':''}</span><div class="sbs">${side(g.h,g.hs||0,g.hp,p)}<span class="sbvs">vs</span>${side(g.a,g.as||0,g.ap,1-p,1)}</div>${pollHTML(g)}</div>`};
-  $('mx').innerHTML=`<div class="sb" id="sbx">${gs.map(card).join('')}</div><div class="dots">${gs.map(x=>`<i class="${x.h===mxSel?'on':''}"></i>`).join('')}</div><div id="mxs"></div>`;
+  $('mx').innerHTML=`<div class="sb" id="sbx">${gs.map(card).join('')}</div><div class="dots">${gs.map(x=>`<i class="${x.h===mxSel?'on':''}"></i>`).join('')}</div><div id="mxs" data-own></div>`;
   drawMxStarters();
   mxScroll();
 }
 function drawMxStarters(){
-  const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;
+  const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;smooth($('mxs'));
   const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1],onF=lv.state==='live'&&onField(p);
     return `<div class="pc tap${right?' r':''}${lv.state==='live'?' lvp':''}${onF?' onf':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
 <div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div><div class="pcl">${lv.state==='live'?`${esc(lv.line.replace(/ · Live$/,''))} · <b class="lvt">Live</b>`:esc(lv.line||sl)}</div></div>`};
