@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217202940">
+<meta name="rb-build" content="20261217203251">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -396,7 +396,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .srs{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:1;font-size:10px;font-weight:700;color:var(--mut);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
 .pc{background:var(--turf2);border-radius:14px;padding:10px;min-width:0;display:flex;flex-direction:column;gap:4px;position:relative}
 .lvt{color:#16a34a;font-weight:700}
-.pc.onf{box-shadow:inset 0 0 0 2px #16a34a;background:light-dark(#eefaf2,#14261b)}
+.pc.lvp{box-shadow:inset 0 0 0 2px #16a34a}.pc.onf{background:light-dark(#e3f6ea,#183223)}
 .pc.empty{background:none;border:1px dashed var(--line);display:grid;place-items:center;color:var(--mut);font-size:13px}
 .av.bye{display:grid;place-items:center;width:46px;height:46px;font:700 11px system-ui,sans-serif;color:var(--mut);background:var(--turf2);border:1px dashed var(--line)}.sbye .sbnm{order:3}.sbye{align-self:start}
 .pct{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.pc.r .pct{flex-direction:row-reverse}
@@ -818,8 +818,8 @@ function drawMatchups(){
 function drawMxStarters(){
   const g=E.games.find(x=>x.wk===E.week&&x.h===mxSel);if(!g||!$('mxs'))return;
   const pc=(p,right)=>{if(!p)return `<div class="pc empty">${right&&!g.a?'<span>Bye</span>':''}</div>`;const lv=liveOf(p),sl=SLOT[p[2]]||p[1],onF=lv.state==='live'&&onField(p);
-    return `<div class="pc tap${right?' r':''}${onF?' onf':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
-<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div><div class="pcl">${lv.state==='live'?`${esc(lv.line.replace(/ · Live$/,''))} · <b class="lvt">Live</b>${onF?' <b class="lvt">· On field</b>':''}`:esc(lv.line||sl)}</div></div>`};
+    return `<div class="pc tap${right?' r':''}${lv.state==='live'?' lvp':''}${onF?' onf':''}" data-pid="${p[5]||''}"><div class="pct"><span class="hw">${headshot(p[0])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><div class="pcp"><b>${lv.pts!=null?dec(lv.pts):'<span class="dash">—</span>'}</b><small>${p[3]!=null?Number(p[3]).toFixed(2):''}</small></div></div>
+<div class="pcn">${right?`<i>${esc(p[1])}</i> <b>${esc(shortN(p[0]))}</b>`:`<b>${esc(shortN(p[0]))}</b> <i>${esc(p[1])}</i>`}</div><div class="pcl">${lv.state==='live'?`${esc(lv.line.replace(/ · Live$/,''))} · <b class="lvt">Live</b>`:esc(lv.line||sl)}</div></div>`};
   const L=starters(g.h),R=g.a?starters(g.a):[],n=Math.max(L.length,R.length);
   const rows=Array.from({length:n},(_,i)=>`<div class="sr"><span class="srs">${SLOT[(L[i]||R[i])[2]]||''}</span>${pc(L[i])}${pc(R[i],1)}</div>`).join('');
   const bench=id=>id?(E.rosters[id]||[]).filter(p=>p[2]===20):[];
