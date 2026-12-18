@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218164319">
+<meta name="rb-build" content="20261218165026">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -83,6 +83,14 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 #scp svg{display:block;width:100%;height:auto;overflow:visible}
 #scp .gl{stroke:var(--line);stroke-width:1}#scp .ml{stroke:var(--mut);stroke-width:1;stroke-dasharray:4 4;opacity:.6}
 #scp text{fill:var(--mut);font:11px Inter,system-ui,sans-serif}#scp .ql{font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.scopt{margin:2px 0 8px}.scopt button{min-height:36px;font-size:13px;padding:0 13px}
+.scf{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:13px}.scf>span{display:inline-flex;align-items:center;gap:7px;flex:1;min-width:0}.scf .av{width:24px;height:24px}.scf select{flex:1;min-width:0;min-height:36px;font-size:14px}
+.scf button{min-height:32px;padding:0 12px;font-size:13px}
+#scp .tl{stroke:var(--turf);stroke-width:2;opacity:.85}#scp .tl.weak{stroke-dasharray:6 5;opacity:.5}
+#scp .pt.dim{opacity:.18}#scp .fp{fill:none;stroke:var(--ink);stroke-width:1.5;opacity:.7}#scp .fy{font-size:9px;font-weight:700;fill:var(--ink)}
+#scp .pt.e2 circle{stroke:#3b82f6;stroke-width:2.5}#scp .pt.e3 circle{stroke:#a855f7;stroke-width:2.5}
+.scn{margin:8px 0 0;font-size:12px;display:flex;flex-direction:column;gap:6px}.scn b{color:var(--ink)}
+.lg{display:inline-block;width:10px;height:10px;border-radius:50%;border:2.5px solid;margin:0 4px -1px 0}.lg.e2{border-color:#3b82f6}.lg.e3{border-color:#a855f7;margin-left:8px}
 #scp .pt{cursor:pointer}#scp .pt circle{fill:none;stroke:var(--bg);stroke-width:2}#scp .pt.g circle{stroke:var(--gold);stroke-width:2.5}
 .val{text-align:right;font-family:"Saira Condensed",sans-serif;font-size:22px}
 </style>
@@ -93,7 +101,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <div class="row chips" id="metrics"></div>
 <p id="note" class="sub" style="margin:10px 0 0;font-size:12px"></p>
 <div class="board" id="rows"></div>
-<div id="sc" hidden><div class="scax"><label>Across<select id="scx"></select></label><label>Up<select id="scy"></select></label></div><div id="scp"></div><p class="sub" id="scn" style="margin:8px 0 0;font-size:12px"></p></div>
+<div id="sc" hidden><div class="scax"><label>Across<select id="scx"></select></label><label>Up<select id="scy"></select></label></div><div class="row chips scopt" id="scopt"></div><div class="scf" id="scf"></div><div id="scp"></div><p class="sub scn" id="scn"></p></div>
 </div></section>
 <header class="band" data-v="league" data-sv="table"><div class="wrap">
 <p>Ten managers, six seasons. Finish is regular-season place; a ring marks a title.</p>
@@ -669,41 +677,88 @@ function drawBoard(){
 $('metrics').addEventListener('click',e=>{const b=e.target.closest('button');if(b){met=b.dataset.k;drawBoard()}});
 $('season').addEventListener('change',e=>{sea=e.target.value;drawBoard();if(sview==='c')drawChart()});
 
-/* standings chart: pick two stats, each manager plotted by his photo */
-let sview='t',cx='pf',cy='pa';
-const CLAB={fin:'Finish',rec:'Win %',pf:'Points for',pa:'Points against',diff:'Differential',luck:'Luck'};
-function cval(m,k){if(k==='rec'){const r=agg()?recAgg(m):recOf(m,+sea);return r[0]/((r[0]+r[1])||1)}return val(m,k)}
-function cfmt(k,v){return k==='rec'?(v*100).toFixed(0)+'%':k==='fin'?(agg()?v.toFixed(1):ord(Math.round(v))):fmt(k,v)}
-const tfmt=(k,v)=>k==='pf'||k==='pa'?String(Math.round(v)):k==='fin'?(Number.isInteger(+v.toFixed(6))?ord(Math.round(v)):v.toFixed(1)):cfmt(k,v);
+/* standings chart: pick two stats; one dot per manager (averages) or per manager-season; trend line, era adjustment, follow a manager */
+let sview='t',cx='pf',cy='pa',cSeas=false,cTrend=true,cAdj=false,cEra=true,cFol=null;
+const CST=[{k:'fin',l:'Finish'},{k:'rec',l:'Win %'},{k:'pf',l:'Points for'},{k:'pa',l:'Points against'},{k:'diff',l:'Differential'},{k:'luck',l:'Luck'},{k:'ppg',l:'Points per game'},{k:'pr',l:'Points rank'},{k:'po',l:'Playoff result'}];
+const CLAB=Object.fromEntries(CST.map(x=>[x.k,x.l]));
+const PTK=new Set(['pf','pa','diff','ppg']),FLIP=new Set(['fin','pr']),SUMK=new Set(['diff','luck','po']);
+const HI={pf:'more points for',pa:'more points against',diff:'a bigger differential',luck:'more luck',rec:'a better record',fin:'a better finish',pr:'a better points rank',po:'more playoff success',ppg:'more points per game'};
+const LO={pf:'fewer points for',pa:'fewer points against',diff:'a smaller differential',luck:'less luck',rec:'a worse record',fin:'a worse finish',pr:'a worse points rank',po:'less playoff success',ppg:'fewer points per game'};
+const sAvg=i=>avg(M.map(m=>m.pf[i]));
+function poOf(m,i){const h=(HIST[m.n]||[])[i];if(h)return h[3]===1?3:h[3]===2?2:h[3]===3?1:0;return champ[Y[i]]===m.n?3:0}
+function csv(m,k,i){const r=recOf(m,i),gp=(r[0]+r[1])||(E.regWeeks||14);
+  let v=k==='fin'?m.pl[i]:k==='pr'?m.pfr[i]:k==='luck'?m.luck[i]:k==='rec'?r[0]/((r[0]+r[1])||1):k==='po'?poOf(m,i):k==='ppg'?m.pf[i]/gp:m[k][i];
+  if(cAdj&&PTK.has(k))v=k==='ppg'?(m.pf[i]/sAvg(i))*100:v/sAvg(i)*100;return v}
+function av(m,k){const ix=idx();if(k==='rec'){const r=recAgg(m);return r[0]/((r[0]+r[1])||1)}const a=ix.map(i=>csv(m,k,i));return SUMK.has(k)&&!cAdj?sum(a):avg(a)}
+const adjK=k=>cAdj&&PTK.has(k);
+function cf(k,v,tick){if(adjK(k))return k==='diff'?sg(v,0):String(Math.round(v));
+  if(k==='rec')return (v*100).toFixed(0)+'%';if(k==='fin'||k==='pr')return tick&&!Number.isInteger(+v.toFixed(6))?v.toFixed(1):(Number.isInteger(+v.toFixed(6))?ord(Math.round(v)):v.toFixed(1));
+  if(k==='luck')return sg(v,tick?0:1).replace('.0','');if(k==='diff')return sg(v,0);if(k==='po')return tick?String(+v.toFixed(1)):(v%1?v.toFixed(1):String(v));
+  if(k==='ppg')return v.toFixed(1);return tick?String(Math.round(v)):v.toFixed(1)}
+const axLab=(k,ax)=>CLAB[k]+(adjK(k)?(k==='diff'?' (% of season avg)':' (season avg = 100)'):'')+(FLIP.has(k)?(ax==='x'?' (1st on the right)':' (1st at top)'):'');
 function nice(lo,hi){const span=hi-lo||1,st=Math.pow(10,Math.floor(Math.log10(span/4))),c=[1,2,2.5,5,10].map(x=>x*st).find(x=>span/x<=5)||st*10;return {lo:Math.floor(lo/c)*c,hi:Math.ceil(hi/c)*c,st:c}}
+function corr(P){const n=P.length;if(n<3)return null;const o=(k,v)=>FLIP.has(k)?-v:v,xs=P.map(p=>o(cx,p.x)),ys=P.map(p=>o(cy,p.y)),mx=avg(xs),my=avg(ys);
+  let sxy=0,sxx=0,syy=0;xs.forEach((x,i)=>{sxy+=(x-mx)*(ys[i]-my);sxx+=(x-mx)**2;syy+=(ys[i]-my)**2});if(!sxx||!syy)return null;
+  const r=sxy/Math.sqrt(sxx*syy),t=1.96+2.4/(n-2),rc=t/Math.sqrt(t*t+n-2);
+  // line in raw units
+  const X=P.map(p=>p.x),Yv=P.map(p=>p.y),ax=avg(X),ay=avg(Yv);let a=0,b=0;X.forEach((x,i)=>{a+=(x-ax)*(Yv[i]-ay);b+=(x-ax)**2});const slope=b?a/b:0;
+  return {r,n,rc,sig:Math.abs(r)>=rc,slope,icpt:ay-slope*ax}}
+function corrText(c){if(!c)return '';const a=Math.abs(c.r),w=a<.1?'no':a<.3?'a weak':a<.5?'a moderate':a<.7?'a strong':'a very strong';
+  const cap=s=>s[0].toUpperCase()+s.slice(1);
+  const lead=`<b>r = ${c.r>=0?'':'−'}${Math.abs(c.r).toFixed(2)}</b> · ${w} ${a<.1?'link':c.r>0?'positive link':'negative link'} across ${c.n} dots.`;
+  if(!c.sig)return `${lead} Too weak to read into: with ${c.n} dots it would need to be at least ±${c.rc.toFixed(2)}.`;
+  return `${lead} ${cap(HI[cx])} tended to come with ${c.r>0?HI[cy]:LO[cy]}. That explains about ${Math.round(c.r*c.r*100)}% of the spread.`}
 function drawChart(){
-  const opt=k=>MET.map(x=>`<option value="${x.k}"${x.k===k?' selected':''}>${CLAB[x.k]}</option>`).join('');
+  const isAgg=agg(),seas=isAgg&&cSeas,both=sea==='all';
+  const opt=k=>CST.map(x=>`<option value="${x.k}"${x.k===k?' selected':''}>${x.l}</option>`).join('');
   $('scx').innerHTML=opt(cx);$('scy').innerHTML=opt(cy);
-  const W=340,H=310,L=44,R=14,T=26,B=34,pw=W-L-R,ph=H-T-B;
-  const pts=M.map(m=>({m,x:cval(m,cx),y:cval(m,cy)}));
-  const ax=k=>{const v=pts.map(p=>k==='x'?p.x:p.y),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||1)*.08;return nice(lo-pad,hi+pad)};
-  const X=ax('x'),Yn=ax('y'),fx=cx==='fin',fy=cy==='fin';
+  const tg=(id,on,l,show=true)=>show?`<button data-ct="${id}" aria-pressed="${on}">${l}</button>`:'';
+  $('scopt').innerHTML=tg('seas',cSeas,'Each season',isAgg)+tg('trend',cTrend,'Trend line')+tg('adj',cAdj,'Adjust for scoring')+tg('era',cEra,'Color by era',seas&&both);
+  const W=340,H=320,L=44,R=14,T=26,B=34,pw=W-L-R,ph=H-T-B;
+  const pts=seas?M.flatMap(m=>idx().map(i=>({m,i,x:csv(m,cx,i),y:csv(m,cy,i)}))):M.map(m=>isAgg?{m,i:null,x:av(m,cx),y:av(m,cy)}:{m,i:+sea,x:csv(m,cx,+sea),y:csv(m,cy,+sea)});
+  const rng=k=>{const st=k==='x'?cx:cy;if(FLIP.has(st))return {lo:.4,hi:10.6,tk:[1,4,7,10]};const v=pts.map(p=>k==='x'?p.x:p.y),lo=Math.min(...v),hi=Math.max(...v),pad=(hi-lo||1)*.08,n=nice(lo-pad,hi+pad),tk=[];for(let t=n.lo;t<=n.hi+1e-9;t+=n.st)tk.push(+t.toFixed(6));return {lo:n.lo,hi:n.hi,tk}};
+  const X=rng('x'),Yn=rng('y'),fx=FLIP.has(cx),fy=FLIP.has(cy);
   const sx=v=>{const f=(v-X.lo)/(X.hi-X.lo);return L+(fx?1-f:f)*pw},sy=v=>{const f=(v-Yn.lo)/(Yn.hi-Yn.lo);return T+(fy?f:1-f)*ph};
   let g='';
-  for(let v=X.lo;v<=X.hi+1e-9;v+=X.st)g+=`<line class="gl" x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${T+ph}"/><text x="${sx(v)}" y="${T+ph+14}" text-anchor="middle">${tfmt(cx,v)}</text>`;
-  for(let v=Yn.lo;v<=Yn.hi+1e-9;v+=Yn.st)g+=`<line class="gl" x1="${L}" x2="${L+pw}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${tfmt(cy,v)}</text>`;
+  X.tk.forEach(v=>g+=`<line class="gl" x1="${sx(v)}" x2="${sx(v)}" y1="${T}" y2="${T+ph}"/><text x="${sx(v)}" y="${T+ph+14}" text-anchor="middle">${cf(cx,v,1)}</text>`);
+  Yn.tk.forEach(v=>g+=`<line class="gl" x1="${L}" x2="${L+pw}" y1="${sy(v)}" y2="${sy(v)}"/><text x="${L-6}" y="${sy(v)+4}" text-anchor="end">${cf(cy,v,1)}</text>`);
   const mx=avg(pts.map(p=>p.x)),my=avg(pts.map(p=>p.y));
   g+=`<line class="ml" x1="${sx(mx)}" x2="${sx(mx)}" y1="${T}" y2="${T+ph}"/><line class="ml" x1="${L}" x2="${L+pw}" y1="${sy(my)}" y2="${sy(my)}"/>`;
-  g+=`<text x="${L+pw/2}" y="${H-2}" text-anchor="middle" style="font-weight:600">${CLAB[cx]}${fx?' (1st on the right)':''} →</text>`;
+  g+=`<text x="${L+pw/2}" y="${H-2}" text-anchor="middle" style="font-weight:600">${axLab(cx,'x')} →</text>`;
   if(cx==='pf'&&cy==='pa'){const q=(x,y,a,t)=>`<text class="ql" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
     g+=q(L+pw-4,T+12,'end','Unlucky')+q(L+pw-4,T+ph-6,'end','Good and lucky')+q(L+4,T+12,'start','Bad and unlucky')+q(L+4,T+ph-6,'start','Lucky')}
-  const r=15,s0=agg()?null:+sea;
-  const dots=pts.map(p=>{const x=sx(p.x),y=sy(p.y),won=s0!==null&&champ[Y[s0]]===p.m.n,id='c'+p.m.n.replace(/\W/g,'');
-    return `<g class="pt${won?' g':''}" data-n="${p.m.n}" role="button" aria-label="${p.m.n}: ${CLAB[cx]} ${cfmt(cx,p.x)}, ${CLAB[cy]} ${cfmt(cy,p.y)}"><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><image href="img/${p.m.n.toLowerCase()}.jpg" x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><circle cx="${x}" cy="${y}" r="${r}"/></g>`}).join('');
-  $('scp').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CLAB[cy]} against ${CLAB[cx]}">${g}<text x="${4}" y="${T-12}" style="font-weight:600">↑ ${CLAB[cy]}${fy?' (1st at top)':''}</text>${dots}</svg>`;
-  $('scn').textContent='Dashed lines are the league average. Tap a manager for his card.'+(s0!==null&&champ[Y[s0]]?' Gold ring: that season’s champion.':'');
+  const c=cTrend?corr(pts):null;
+  if(c){const x0=X.lo,x1=X.hi,cl=v=>Math.max(Yn.lo,Math.min(Yn.hi,v));let y0=c.icpt+c.slope*x0,y1=c.icpt+c.slope*x1;
+    // clip to the plot box
+    const xa=c.slope?Math.max(x0,Math.min(x1,(cl(y0)-c.icpt)/c.slope)):x0,xb=c.slope?Math.max(x0,Math.min(x1,(cl(y1)-c.icpt)/c.slope)):x1;
+    g+=`<line class="tl${c.sig?'':' weak'}" x1="${sx(xa)}" y1="${sy(c.icpt+c.slope*xa)}" x2="${sx(xb)}" y2="${sy(c.icpt+c.slope*xb)}"/>`}
+  const r=seas?10:15,s0=isAgg?null:+sea;
+  if(cFol&&!M.some(m=>m.n===cFol))cFol=null;
+  if(cFol&&seas){const mine=pts.filter(p=>p.m.n===cFol).sort((a,b)=>a.i-b.i);
+    g+=`<polyline class="fp" points="${mine.map(p=>sx(p.x)+','+sy(p.y)).join(' ')}"/>`+mine.map(p=>`<text class="fy" x="${sx(p.x)}" y="${sy(p.y)-r-3}" text-anchor="middle">${String(Y[p.i]).slice(2)}</text>`).join('')}
+  const ord2=pts.slice().sort((a,b)=>(a.m.n===cFol)-(b.m.n===cFol));
+  const dots=ord2.map((p,j)=>{const x=sx(p.x),y=sy(p.y),i=p.i,won=i!=null&&champ[Y[i]]===p.m.n,id='c'+j+p.m.n.replace(/\W/g,'');
+    const era=seas&&both&&cEra?(i<3?' e2':' e3'):'',dim=cFol&&p.m.n!==cFol?' dim':'';
+    const lab=`${p.m.n}${i!=null&&seas?' '+Y[i]:''}: ${CLAB[cx]} ${cf(cx,p.x)}, ${CLAB[cy]} ${cf(cy,p.y)}`;
+    return `<g class="pt${won&&!era?' g':''}${era}${dim}" data-n="${p.m.n}" role="button" aria-label="${lab}"><title>${lab}</title><clipPath id="${id}"><circle cx="${x}" cy="${y}" r="${r}"/></clipPath><image href="img/${p.m.n.toLowerCase()}.jpg" x="${x-r}" y="${y-r}" width="${2*r}" height="${2*r}" clip-path="url(#${id})" preserveAspectRatio="xMidYMid slice"/><circle cx="${x}" cy="${y}" r="${r}"/></g>`}).join('');
+  $('scp').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${CLAB[cy]} against ${CLAB[cx]}">${g}<text x="4" y="${T-12}" style="font-weight:600">↑ ${axLab(cy,'y')}</text>${dots}</svg>`;
+  $('scf').innerHTML=`<span>${cFol?AV(cFol):''}<select id="scfol" aria-label="Follow a manager"><option value="">Follow a manager…</option>${M.map(m=>`<option value="${m.n}"${m.n===cFol?' selected':''}>Following ${m.n}</option>`).join('')}</select></span>${cFol?'<button data-fol="card">His card</button><button data-fol="x" aria-label="Stop following">✕</button>':''}`;
+  const notes=[];if(c)notes.push(corrText(c));
+  if(seas&&both&&cEra)notes.push('<span class="lg e2"></span>2-WR era (2021–23) <span class="lg e3"></span>3-WR era (2024–)');
+  if(cAdj&&(PTK.has(cx)||PTK.has(cy)))notes.push('Points are shown against that season’s league average (100 = average), so the switch to three WR doesn’t skew things.');
+  notes.push(`Dashed lines are the average. Tap a ${seas?'dot':'manager'} to follow him.`+(!seas&&s0!==null&&champ[Y[s0]]?' Gold ring: champion.':seas&&!(both&&cEra)?' Gold ring: a title season.':''));
+  $('scn').innerHTML=notes.map(n=>`<span>${n}</span>`).join('');
 }
 function setSView(v){sview=v;[...$('sview').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.sw===v));
   const c=v==='c';$('sc').hidden=!c;$('rows').hidden=c;$('metrics').hidden=c;$('note').hidden=c;if(c)drawChart()}
 $('sview').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSView(b.dataset.sw)});
 $('scx').addEventListener('change',e=>{cx=e.target.value;drawChart()});
 $('scy').addEventListener('change',e=>{cy=e.target.value;drawChart()});
-$('scp').addEventListener('click',e=>{const g=e.target.closest('[data-n]');if(g)openMgr(g.dataset.n)});
+$('scopt').addEventListener('click',e=>{const b=e.target.closest('[data-ct]');if(!b)return;const k=b.dataset.ct;
+  if(k==='seas')cSeas=!cSeas;else if(k==='trend')cTrend=!cTrend;else if(k==='adj')cAdj=!cAdj;else if(k==='era')cEra=!cEra;drawChart()});
+$('scp').addEventListener('click',e=>{const g=e.target.closest('[data-n]');if(!g)return;const n=g.dataset.n;if(cFol===n&&!(agg()&&cSeas)){openMgr(n);return}cFol=cFol===n?null:n;drawChart()});
+$('scf').addEventListener('change',e=>{if(e.target.id==='scfol'){cFol=e.target.value||null;drawChart()}});
+$('scf').addEventListener('click',e=>{const b=e.target.closest('[data-fol]');if(!b)return;if(b.dataset.fol==='card')openMgr(cFol);else{cFol=null;drawChart()}});
 
 /* power ranking */
 const PR=[{k:'s',l:'Scoring'},{k:'r',l:'Record (finish)'},{k:'t',l:'Titles'},{k:'l',l:'Luck removed'},{k:'rec',l:'Weight on recent seasons'}];
