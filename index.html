@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218182801">
+<meta name="rb-build" content="20261218200404">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -202,6 +202,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 
 <div class="wvs"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m13 13 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><input id="wvq" type="search" placeholder="Search any player" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search players"></div>
 <div class="row chips" id="wvpos" style="margin-top:12px"></div>
+<div class="row chips wvsort" id="wvsort"></div>
 <div id="wvlist"></div>
 </div></section>
 <section class="band" id="mxsec" data-v="matchups"><div class="wrap">
@@ -320,6 +321,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .ln b{font-weight:600}.ln small{display:block;color:var(--mut);font-size:13px;font-weight:400}
 .ln span{text-align:right;font-family:"Saira Condensed",sans-serif;font-size:21px}.ln .fav{color:var(--turf)}
 .ln .hd{padding:8px 0 0;color:var(--mut);font-size:13px}.ln .hd span{font-family:inherit;font-size:13px}
+.wvsort{margin-top:8px}.wvsort button{min-height:34px;font-size:13px;padding:0 13px}
 .mk h4{margin:18px 0 8px;font-size:13px;color:var(--mut);font-weight:600}
 .mk .row{gap:8px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-18px;padding:2px 18px;scroll-padding-inline:18px}.mk .row::-webkit-scrollbar{display:none}.mk .row button{flex:none;white-space:nowrap}.mk button{display:inline-flex;align-items:center;gap:7px}.mk .av{width:26px;height:26px;margin-left:-9px}.mk button{font-weight:600}.mk button small{font-weight:400;color:var(--mut);margin-left:2px}.mk button[aria-pressed=true] small{color:inherit;opacity:.75}
 .slip{margin-top:22px;border:1px solid var(--line);border-radius:16px;padding:6px 18px 18px}
@@ -1316,18 +1318,27 @@ async function drawNews(pid){
 const WV={},WVP={},WPOS=['ALL','QB','RB','WR','TE','K','DST'];let wvPos='ALL';
 const espnImg=p=>p.pos==='D/ST'?`https://a.espncdn.com/i/teamlogos/nfl/500/${String(p.tm).toLowerCase()}.png`:`https://a.espncdn.com/i/headshots/nfl/players/full/${p.id}.png`;
 const PLUS='<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v10M2 7h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const WSORT=[{k:'own',l:'Most owned'},{k:'chg',l:'Trending'},{k:'proj',l:'Projected'},{k:'avg',l:'Season avg'},{k:'tot',l:'Total points'},{k:'rk',l:'Position rank'}];let wvSort='own';
+const wvSorted=list=>{const k=wvSort,lowFirst=k==='rk',v=p=>p[k]==null?null:+p[k];
+  return list.slice().sort((a,b)=>{const x=v(a),y=v(b);if(x==null&&y==null)return (b.own||0)-(a.own||0);if(x==null)return 1;if(y==null)return -1;return lowFirst?x-y:y-x})};
+function wvRight(p,week){const k=wvSort;
+  if(k==='avg')return `<b>${p.avg!=null?p.avg.toFixed(2):'—'}</b><small>season avg</small>`;
+  if(k==='tot')return `<b>${p.tot!=null?p.tot.toFixed(1):'—'}</b><small>total pts</small>`;
+  return `<b>${p.proj!=null?p.proj.toFixed(2):'—'}</b><small>proj wk ${week||E.week}</small>`}
 function wvRow(p,week){const fake=[p.n,p.pos,20,p.proj,p.rk,p.id];
   const img=String(p.id).startsWith('r:')?headshot(p.n):headshot(p.n,0,p.id);
   const tid=p.tid!=null?p.tid:ownerOf(p.id),own=tid!=null&&TM[tid];
   const add=own?'<span class="wvadd wvx" aria-hidden="true"></span>':`<a class="wvadd${p.st==='W'?' wvw':''}" href="${ESPNF}/players/add?leagueId=${LID}" target="_blank" rel="noopener" aria-label="Add ${esc(p.n)} on ESPN${p.st==='W'?' (on waivers)':''}" title="${p.st==='W'?'On waivers':'Free agent'}">${PLUS}</a>`;
-  return `<div class="lr wv" data-wpid="${p.id}">${add}<span class="lrm"><span class="hw">${img}${p.rk?`<sup class="rk">${p.rk}</sup>`:''}</span><span class="lrn"><b>${esc(p.n)}</b><small>${p.tm?esc(p.tm)+' · ':''}${esc(p.pos)}${injTag(fake)}${own?`<span class="wvown">${esc(TM[tid].n)}</span>`:''}</small><small class="lrl">${p.own!=null?p.own.toFixed(1)+'% owned':''}${p.chg?` <span style="color:${p.chg>0?'#16a34a':'var(--mut)'}">${p.chg>0?'▲':'▼'}${Math.abs(p.chg).toFixed(1)}</span>`:''}${p.avg!=null?' · '+p.avg.toFixed(1)+' avg':''}</small></span></span><span class="lrp"><b>${p.proj!=null?p.proj.toFixed(2):'—'}</b><small>proj wk ${week||E.week}</small></span></div>`}
+  return `<div class="lr wv" data-wpid="${p.id}">${add}<span class="lrm"><span class="hw">${img}${p.rk?`<sup class="rk">${p.rk}</sup>`:''}</span><span class="lrn"><b>${esc(p.n)}</b><small>${p.tm?esc(p.tm)+' · ':''}${esc(p.pos)}${injTag(fake)}${own?`<span class="wvown">${esc(TM[tid].n)}</span>`:''}</small><small class="lrl">${p.own!=null?p.own.toFixed(1)+'% owned':''}${p.chg?` <span style="color:${p.chg>0?'#16a34a':'var(--mut)'}">${p.chg>0?'▲':'▼'}${Math.abs(p.chg).toFixed(1)}</span>`:''}${p.avg!=null?' · '+p.avg.toFixed(1)+' avg':''}</small></span></span><span class="lrp">${wvRight(p,week)}</span></div>`}
 function drawWaivers(){
+  $('wvsort').innerHTML=WSORT.map(x=>`<button aria-pressed="${x.k===wvSort}" data-s="${x.k}">${x.l}</button>`).join('');
   $('wvpos').innerHTML=WPOS.map(k=>`<button aria-pressed="${k===wvPos}" data-k="${k}">${k==='ALL'?'All':k==='DST'?'D/ST':k}</button>`).join('');
   if(wvQ.length>=2){drawSearch();return}
   const c=WV[wvPos];if(!c){$('wvlist').innerHTML='<p class="sub">Loading…</p>';return}
   if(!c.players.length){$('wvlist').innerHTML='<p class="sub">Couldn’t load the waiver wire. Try again in a minute.</p>';return}
-  $('wvlist').innerHTML=c.players.map(p=>wvRow(p,c.week)).join('');
+  $('wvlist').innerHTML=wvSorted(c.players).map(p=>wvRow(p,c.week)).join('');
 }
+$('wvsort').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){wvSort=b.dataset.s;drawWaivers()}});
 async function loadWaivers(){const k=wvPos,c=WV[k];drawWaivers();if(c&&Date.now()-c.at<3e5)return;
   try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/waivers?pos=${k}`)).json();
     WV[k]={at:Date.now(),week:j.week,players:j.players||[]};(j.players||[]).forEach(p=>WVP[p.id]=p)}catch(e){if(!c)WV[k]={at:0,week:0,players:[]}}

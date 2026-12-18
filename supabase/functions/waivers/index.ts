@@ -27,7 +27,7 @@ Deno.serve(async (req: Request) => {
       ...(q ? { filterName: { value: q } } : { filterStatus: { value: ['FREEAGENT', 'WAIVERS'] } }),
       filterSlotIds: { value: slots },
       filterRanksForScoringPeriodIds: { value: [W] },
-      limit: q ? 25 : 60,
+      limit: q ? 25 : 100,
       sortPercOwned: { sortPriority: 1, sortAsc: false },
       filterStatsForTopScoringPeriodIds: { value: 2, additionalValue: [`00${SEASON}`, `10${SEASON}`, `11${SEASON}${W}`] },
     } };
