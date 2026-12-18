@@ -20,6 +20,7 @@ The Real Bros fantasy league app: standings, matchups, manager pages and rivalri
 | `supabase/functions/espn-sync/index.ts` | Same sync for this season, as a Supabase Edge Function |
 | `supabase/functions/player-news/index.ts` | Player news for the News tab (ESPN Fantasy and Rotowire), as a Supabase Edge Function |
 | `supabase/functions/waivers/index.ts` | Waiver wire for the Players tab (players not on a Real Bros roster), as a Supabase Edge Function |
+| `supabase/functions/league-activity/index.ts` | Pickups, drops, waiver claims and trades from ESPN for the Feed's League tab, as a Supabase Edge Function |
 | `supabase/cron.sql` | Runs that function (every 20 seconds during games, every minute on game days, every 15 minutes otherwise); run once in SQL Editor |
 | `.github/workflows/espn-sync.yml` | Runs the sync every 15 minutes (created on GitHub from `espn-sync-workflow.yml`) |
 

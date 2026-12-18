@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217230525">
+<meta name="rb-build" content="20261217231545">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -284,7 +284,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .sim{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(20px,4vw,48px);margin-top:18px}
 @media(max-width:760px){.sim{grid-template-columns:minmax(0,1fr)}}
 </style>
-<div class="band" data-v="feed" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg2" role="tablist"><button role="tab" data-o="board">Bet board</button><button role="tab" data-o="odds">Odds</button></div></div></div>
+<div class="band" data-v="feed" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg2" role="tablist"><button role="tab" data-o="league">League</button><button role="tab" data-o="board">Bet board</button><button role="tab" data-o="odds">Odds</button></div></div></div>
 <section class="band" id="playoffs" data-v="feed" data-ov="odds"><div class="wrap">
 <h2>2026 title odds</h2>
 <p class="sub">20,000 simulated brackets. Each team's weekly strength blends ESPN's projection for this week with its 2026 average. Finished games count as played.</p>
@@ -329,11 +329,17 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .pos{color:light-dark(#11795a,#5fd3a8)}.neg{color:var(--turf)}
 .av.sp{display:inline-grid;place-items:center;font-size:13px;font-weight:700;color:var(--mut)}
 </style>
+<section class="band" id="lgsec" data-v="feed" data-ov="league"><div class="wrap">
+<h2>League</h2>
+<p class="sub">Talk to the league. Pickups, drops, waiver claims and trades from ESPN post here on their own.</p>
+<div id="lwho"></div>
+<div class="chatf" id="chatf" hidden><input id="chatin" maxlength="280" placeholder="Say something to the league" aria-label="Message"><button id="chatsend">Send</button></div>
+<div class="feed" id="lfeed"></div>
+</div></section>
 <section class="band" id="betsec" data-v="feed" data-ov="board"><div class="wrap">
 <h2>Bet board</h2>
 <p class="sub">Post parlays from the Odds tab, take each other's action and talk trash. Join with the league passcode. Bets settle on their own as results come in. No money moves here; settle up yourselves.</p>
 <div id="bwho" class="who"><p class="sub" style="margin:0">Connecting to the bet board…</p></div>
-<div class="chatf" id="chatf" hidden><input id="chatin" maxlength="280" placeholder="Say something to the league" aria-label="Message"><button id="chatsend">Send</button></div>
 <div class="feed" id="feed"></div>
 <h3 style="margin:30px 0 0;font-size:18px">Ledger</h3>
 <p class="sub" style="font-size:14px;margin:4px 0 0">Net winnings from settled bets.</p>
@@ -471,6 +477,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .mgh{display:flex;align-items:center;gap:14px}.mgh .av{width:56px;height:56px}.mgh h3{margin:0;font-size:22px}.mgh small{color:var(--mut);font-size:13px}
 .mgro{margin-top:12px;width:100%}
 #mgrb .wrap{padding:0 14px 16px}#mgrb h2{font-size:18px;margin-top:8px}
+.msg.act .ac{font-size:14px;margin-top:4px}.ac i{display:inline-block;width:18px;font-style:normal;font-weight:800}.ac-a{color:#16a34a}.ac-d{color:#b4232f}.ac-t{color:var(--turf)}
 .nws article{margin:12px 14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
 .nws small{font-size:12px;color:var(--mut)}.nws h4{margin:4px 0 6px;font-size:15px;line-height:1.35;font-weight:600}.nws p{margin:0 0 6px;font-size:14px;line-height:1.45;color:var(--mut)}
 .nws a{font-size:13px;color:var(--turf);font-weight:600;text-decoration:none}
@@ -560,7 +567,7 @@ function morph(a,b){
 function smooth(el){if(!el||el.__sm)return;el.__sm=1;
   Object.defineProperty(el,'innerHTML',{configurable:true,get(){return _ih.get.call(this)},
     set(v){if(!this.firstChild){_ih.set.call(this,v);return}const t=document.createElement('template');_ih.set.call(t,v);morph(this,t.content)}})}
-['rows','prows','who','mav','srows','bk','mx','tpick','tcard','rvlist','rvd','lines','feed','ledger','pickers','stats','seas','cols','rec'].forEach(id=>smooth($(id)));
+['rows','prows','who','mav','srows','bk','mx','tpick','tcard','rvlist','rvd','lines','feed','lfeed','ledger','pickers','stats','seas','cols','rec'].forEach(id=>smooth($(id)));
 const sum=a=>a.reduce((s,v)=>s+v,0),avg=a=>sum(a)/a.length;
 const ord=n=>n+(n===1?'st':n===2?'nd':n===3?'rd':'th');
 const sg=(v,d)=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d);
@@ -666,9 +673,11 @@ function show(v){
   if(v==='playoffs'||v==='bracket'){setSv('bracket');v='league'}
   if(v==='records'||v==='history'){setSv('history');v='league'}
   if(v==='teams'||v==='managers')v='team';
+  if(v==='chat'){setOv('league');v='feed'}
   if(v==='bets'){setOv('board');v='feed'}else if(v==='odds'){setOv('odds');v='feed'}
   if(!VIEWS.includes(v))v='league';
   if(v==='players')loadWaivers();
+  if(v==='feed')loadActivity();
   document.querySelectorAll('[data-v]').forEach(el=>el.classList.toggle('on',el.dataset.v===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);
@@ -1267,9 +1276,27 @@ function betCard(b){
   if(open&&!closed&&(mine||isOwn)&&DB&&!writeLocked)acts.push(`<button data-cancel="${esc(b._id)}">${mine?'Cancel':'Remove'}</button>`);
   const o=fm==='dec'?(1/b.p).toFixed(2):fm==='pct'?(b.p*100).toFixed(1)+'%':ml(b.p);
   return `<div class="bet"><div class="top">${pAv(b.by)}<div><b>${esc(pName(b.by))}</b><small>${(b.legs||[]).length>1?(b.legs.length+'-leg parlay'):'single'} · ${new Date(b.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div><span class="od">${o}</span></div><ul>${(b.legs||[]).map(leg).join('')}</ul><div class="terms">Risks <b>${money(b.stake)}</b> to win <b>${money(w)}</b>. Taker risks ${money(w)} to win ${money(b.stake)}.</div><div class="act">${st}${acts.join('')}</div></div>`}
+/* League tab: chat + ESPN transactions (league-activity Edge Function) */
+let ACT=null,ACT_AT=0;
+async function loadActivity(force){if(!force&&ACT&&Date.now()-ACT_AT<12e4)return;
+  try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/league-activity`)).json();if(j&&j.items){ACT=j;ACT_AT=Date.now();drawLeagueFeed()}}catch(e){}}
+setInterval(()=>{if(document.visibilityState==='visible'&&location.hash.slice(1)==='feed'&&ov==='league')loadActivity(true)},12e4);
+function actCard(a){const P=(ACT&&ACT.players)||{},pn=id=>{const p=P[id];return p?`<b>${esc(p[0])}</b> <span class="sub" style="font-size:12px">${esc(p[1])}${p[2]?' · '+esc(p[2]):''}</span>`:'a player'};
+  const mgr=TM[a.team]?TM[a.team].n:'A manager',when=new Date(a.t).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  let body;
+  if(a.kind==='T'){const sides={};a.trade.forEach(x=>{(sides[x.to]=sides[x.to]||[]).push(x.p)});
+    body=Object.entries(sides).map(([to,ps])=>`<div class="ac"><i class="ac-t">→</i>${esc(TM[to]?TM[to].n:'Team '+to)} gets ${ps.map(pn).join(', ')}</div>`).join('')}
+  else body=a.add.map(id=>`<div class="ac"><i class="ac-a">+</i>${pn(id)}</div>`).join('')+a.drop.map(id=>`<div class="ac"><i class="ac-d">−</i>${pn(id)}</div>`).join('');
+  const lab=a.kind==='T'?'Trade':a.kind==='W'?'Waiver claim':'Free agent';
+  return `<div class="msg act">${AV(mgr)}<div><b>${esc(mgr)}</b><small>${lab} · ${when}</small>${body}</div></div>`}
+function drawLeagueFeed(){const el=$('lfeed');if(!el)return;
+  const me=uid&&PL[uid];$('lwho').innerHTML=!DB?'':me?'':'<button class="wide" data-signin style="margin-top:10px">Sign in to chat</button>';
+  const items=[...CHAT.map(m=>({k:'m',at:m.at||0,v:m})),...((ACT&&ACT.items)||[]).map(a=>({k:'a',at:a.t,v:a}))].sort((a,b)=>b.at-a.at).slice(0,120);
+  el.innerHTML=items.length?items.map(x=>x.k==='m'?msgCard(x.v):actCard(x.v)).join(''):'<p class="sub" style="margin:0">Nothing yet. Say something.</p>'}
 function msgCard(m){return `<div class="msg">${pAv(m.by)}<div><b>${esc(pName(m.by))}</b><small>${new Date(m.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>${m.by===uid&&DB?` <button data-delmsg="${esc(m._id)}" class="x" style="min-height:0;font-size:16px" aria-label="Delete message">×</button>`:''}<p>${esc(m.text)}</p></div></div>`}
 function drawFeed(){
-  const items=[...BETS.filter(b=>b.status!=='cancelled').map(b=>({k:'b',at:b.at||0,v:b})),...CHAT.map(m=>({k:'m',at:m.at||0,v:m}))].sort((a,b)=>b.at-a.at);
+  const items=BETS.filter(b=>b.status!=='cancelled').map(b=>({k:'b',at:b.at||0,v:b})).sort((a,b)=>b.at-a.at);
+  drawLeagueFeed();
   $('feed').innerHTML=items.length?items.map(x=>x.k==='b'?betCard(x.v):msgCard(x.v)).join(''):(DB?'<p class="sub" style="margin:0">No bets yet. Build a parlay on the Odds tab and post it here.</p>':'');
   const L=ledger(),ids=Object.keys(L).sort((a,b)=>L[b]-L[a]);
   $('ledger').innerHTML=ids.length?ids.map(k=>`<div>${pAv(k)}<b style="font-weight:600">${esc(pName(k))}</b><span class="${L[k]>=0?'pos':'neg'}">${L[k]>=0?'+':''}${money(L[k])}</span></div>`).join(''):'<p class="sub" style="margin:8px 0 0;font-size:14px">Nothing settled yet.</p>'}
@@ -1284,6 +1311,8 @@ $('feed').addEventListener('click',async e=>{const b=e.target.closest('button');
   }catch(err){lockWrites(err)}});
 async function sendChat(){const t=($('chatin').value||'').trim().slice(0,280);if(!t||!DB||!uid)return;$('chatsend').disabled=true;{const {error}=await DB.from('chat').insert({by:uid,text:t});if(error)lockWrites(error);else{$('chatin').value='';loadBoard()}}$('chatsend').disabled=false}
 $('chatsend').addEventListener('click',sendChat);
+$('lgsec').addEventListener('click',async e=>{if(e.target.closest('[data-signin]')){openGate();return}
+  const b=e.target.closest('[data-delmsg]');if(b&&DB){const {error}=await DB.from('chat').delete().eq('id',b.dataset.delmsg).eq('by',uid);if(!error)loadBoard()}});
 $('chatin').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat()});
 function mapRow(r){return {...r,_id:r.id,at:Date.parse(r.at)||0}}
 let meSeen=null;
@@ -1323,7 +1352,7 @@ async function initBets(){
 const BUILD=(document.querySelector('meta[name=rb-build]')||{}).content;
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/name="rb-build" content="(\d+)"/);if(m&&BUILD&&m[1]!==BUILD)location.reload()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});setInterval(checkUpdate,3e5);
-drawMatchups();drawBracket();drawUpd();setSv('table');setOv('board');show(location.hash.slice(1));
+drawMatchups();drawBracket();drawUpd();setSv('table');setOv('league');show(location.hash.slice(1));
 initBets();
 }
 </script>
