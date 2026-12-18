@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217234151">
+<meta name="rb-build" content="20261218101117">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -367,6 +367,9 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .plog .gh h3{margin:0;font-size:19px;line-height:1.2}.plog .gh small{color:var(--mut);font-size:13px}
 .plog .gx{margin-left:auto;min-width:40px;min-height:40px;border-radius:50%;border:1px solid var(--line);background:var(--turf2);color:var(--ink);font-size:18px;padding:0}
 .plog .gb{overflow:auto;-webkit-overflow-scrolling:touch;padding:0}
+.gls{margin:12px 14px 4px;max-width:none}.gls button{min-height:36px;font-weight:600}
+.glt th{color:var(--ink)!important;font-weight:700!important}.glt th:nth-child(2),.glt td:nth-child(2){text-align:center!important}
+.glt tbody tr:nth-child(odd) td{background:var(--turf2)}.glt td.pt{font-size:17px}
 .plog table{width:100%;border-collapse:collapse;font-size:16px;font-variant-numeric:tabular-nums}
 .plog th{position:sticky;top:0;z-index:1;background:var(--bg);font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;padding:12px 10px 8px;text-align:right;white-space:nowrap}
 .plog td{padding:15px 10px;text-align:right;white-space:nowrap;color:var(--mut)}
@@ -831,6 +834,14 @@ function toMine(){const me=myTeam();if(!me)return false;tsel=me;who=TM[me].n;dra
 
 /* player game logs */
 let LOGS=null;
+/* game log stat groups by position, like ESPN's: one group shows at a time */
+const LCAT={QB:[['Passing',[['C/A',[1,0]],['Yds',3],['TD',4],['Int',20]]],['Rushing',[['Att',23],['Yds',24],['TD',25]]]],
+  RB:[['Rushing',[['Att',23],['Yds',24],['TD',25]]],['Receiving',[['Rec',53],['Yds',42],['TD',43],['Tgt',58]]]],
+  WR:[['Receiving',[['Rec',53],['Yds',42],['TD',43],['Tgt',58]]],['Rushing',[['Att',23],['Yds',24],['TD',25]]]],
+  TE:[['Receiving',[['Rec',53],['Yds',42],['TD',43],['Tgt',58]]],['Rushing',[['Att',23],['Yds',24],['TD',25]]]],
+  K:[['Kicking',[['FG',[83,84]],['XP',[86,87]]]]],'D/ST':[['Defense',[['Sack',99],['Int',95],['FR',96],['PA',120]]]]};
+const GLC={};let LASTLOG=null;
+const oppTxt=a=>{a=String(a||'');return a.length<=2?a:a[0]+a.slice(1).toLowerCase()};
 const LCOL={QB:[['Yds',3],['TD',4],['Int',20],['Rush',24]],RB:[['Rush',24],['Rec',53],['RecYd',42],['TD',{sum:[25,43]}]],WR:[['Rec',53],['Yds',42],['TD',43],['Tgt',58]],TE:[['Rec',53],['Yds',42],['TD',43],['Tgt',58]],K:[['FG',[83,84]],['XP',[86,87]]],'D/ST':[['Sack',99],['Int',95],['FR',96],['PA',120]]};
 const nf=v=>Number.isInteger(v)?String(v):v.toFixed(1);
 /* ---------- shared player helpers ---------- */
@@ -1030,7 +1041,7 @@ $('tcard').addEventListener('click',e=>{
   swapSel=null;drawTeams();
 },true);
 $('tcard').addEventListener('change',e=>{if(e.target.id==='betasw'){try{localStorage.setItem('rb-beta-swap',e.target.checked?'1':'0')}catch(x){}swapSel=null;drawTeams()}});
-function openLog(pid,fb,tab){
+function openLog(pid,fb,tab){LASTLOG=[pid,fb];
   const L=pLog(pid),rp=Object.values(E.rosters).flat().find(p=>String(p[5])===String(pid))||fb||[];
   const name=L?L.n:rp[0]||'Player',pos=L?L.pos:rp[1]||'',rk=rp[4],own=ownerOf(pid);
   const parts=String(name).split(' '),first=parts.length>1&&!/D\/ST$/.test(name)?parts[0]:'',last=first?parts.slice(1).join(' '):name;
@@ -1053,22 +1064,23 @@ function openLog(pid,fb,tab){
 ${last3?`<div class="ovc"><h4>Last 3 games</h4><div class="ovl">${last3}</div></div>`:''}${next?`<div class="ovc"><h4>Coming up</h4><div class="ovl">${next}</div></div>`:''}
 <button class="lnk ovmore" data-tab="log">Full game log →</button>`}
   else{
-    const cols=LCOL[pos]||[],ix=k=>LOGS.stats.indexOf(k),val=(st,k)=>k.sum?k.sum.reduce((a,x)=>a+(st[ix(x)]||0),0):Array.isArray(k)?k.map(x=>st[ix(x)]||0):(st[ix(k)]||0);
+    const cats=LCAT[pos]||[['Stats',LCOL[pos]||[]]],ci=Math.min(GLC[pid]||0,cats.length-1),cols=cats[ci][1],ix=k=>LOGS.stats.indexOf(k),val=(st,k)=>k.sum?k.sum.reduce((a,x)=>a+(st[ix(x)]||0),0):Array.isArray(k)?k.map(x=>st[ix(x)]||0):(st[ix(k)]||0);
     const cell=v=>Array.isArray(v)?v.map(nf).join('/'):nf(v);
     const tot=cols.map(c=>Array.isArray(c[1])?c[1].map(()=>0):0);let tq=0,gp=0;
     const rows=L.g.map(g=>{
       if(g[1]==null)return `<tr class="bye"><td>${g[0]}</td><td class="op">BYE</td><td class="pt">-</td>${cols.map(()=>'<td>-</td>').join('')}</tr>`;
-      const op=(g[2]?'':'@')+esc(LOGS.teams[g[1]]||'');
+      const op=(g[2]?'':'@')+esc(oppTxt(LOGS.teams[g[1]]));
       if(g[3]==null)return `<tr class="fut"><td>${g[0]}</td><td class="op">${op}</td><td class="pt">-</td>${cols.map(()=>'<td>-</td>').join('')}</tr>`;
       gp++;tq+=g[3];
       const vs=cols.map((c,i)=>{const v=val(g[4],c[1]);if(Array.isArray(v))v.forEach((x,j)=>tot[i][j]+=x);else tot[i]+=v;return v});
-      return `<tr><td>${g[0]}</td><td class="op">${op}</td><td class="pt">${nf(Math.round(g[3]*100)/100)}</td>${vs.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
-    $('glb').innerHTML=`<table><thead><tr><th>Wk</th><th>Opp</th><th>Pts</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>
+      return `<tr><td>${g[0]}</td><td class="op">${op}</td><td class="pt">${(Math.round(g[3]*10)/10).toFixed(1)}</td>${vs.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
+    $('glb').innerHTML=`${cats.length>1?`<div class="seg gls" role="tablist">${cats.map((c,i)=>`<button role="tab" data-gc="${i}" aria-selected="${i===ci}">${c[0]}</button>`).join('')}</div>`:''}<table class="glt"><thead><tr><th>Wk</th><th>Opp</th><th>FPts</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>
 <tfoot><tr><td colspan="2">Total · ${gp} G</td><td class="pt">${tq.toFixed(1)}</td>${tot.map(v=>`<td>${cell(Array.isArray(v)?v.map(x=>Math.round(x*10)/10):Math.round(v*10)/10)}</td>`).join('')}</tr>
 <tr class="avg"><td colspan="2">Per game</td><td class="pt">${gp?(tq/gp).toFixed(1):'-'}</td>${tot.map(v=>`<td>${gp?(Array.isArray(v)?v.map(x=>(x/gp).toFixed(1)).join('/'):(v/gp).toFixed(1)):'-'}</td>`).join('')}</tr></tfoot></table>`}
   $('glb').scrollTop=0;
   if($('glog').hidden){$('glog').hidden=false;document.body.style.overflow='hidden'}
 }
+$('glb').addEventListener('click',e=>{const b=e.target.closest('[data-gc]');if(!b||!LASTLOG)return;GLC[LASTLOG[0]]=+b.dataset.gc;const st=$('glb').scrollTop;openLog(LASTLOG[0],LASTLOG[1],'log');$('glb').scrollTop=st});
 /* player news: ESPN fantasy news (Rotowire notes + ESPN stories) through the player-news Edge Function */
 const NEWS={};
 const ago=t=>{const m=Math.max(0,(Date.now()-Date.parse(t))/6e4);return m<60?Math.round(m)+'m ago':m<1440?Math.round(m/60)+'h ago':m<10080?Math.round(m/1440)+'d ago':new Date(t).toLocaleDateString('en-CA',{month:'short',day:'numeric'})};
