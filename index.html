@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218101117">
+<meta name="rb-build" content="20261218101659">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -841,6 +841,7 @@ const LCAT={QB:[['Passing',[['C/A',[1,0]],['Yds',3],['TD',4],['Int',20]]],['Rush
   TE:[['Receiving',[['Rec',53],['Yds',42],['TD',43],['Tgt',58]]],['Rushing',[['Att',23],['Yds',24],['TD',25]]]],
   K:[['Kicking',[['FG',[83,84]],['XP',[86,87]]]]],'D/ST':[['Defense',[['Sack',99],['Int',95],['FR',96],['PA',120]]]]};
 const GLC={};let LASTLOG=null;
+const fp=v=>{const c=Math.round((+v||0)*100);return (c/100).toFixed(c%10?2:1)};
 const oppTxt=a=>{a=String(a||'');return a.length<=2?a:a[0]+a.slice(1).toLowerCase()};
 const LCOL={QB:[['Yds',3],['TD',4],['Int',20],['Rush',24]],RB:[['Rush',24],['Rec',53],['RecYd',42],['TD',{sum:[25,43]}]],WR:[['Rec',53],['Yds',42],['TD',43],['Tgt',58]],TE:[['Rec',53],['Yds',42],['TD',43],['Tgt',58]],K:[['FG',[83,84]],['XP',[86,87]]],'D/ST':[['Sack',99],['Int',95],['FR',96],['PA',120]]};
 const nf=v=>Number.isInteger(v)?String(v):v.toFixed(1);
@@ -1073,10 +1074,10 @@ ${last3?`<div class="ovc"><h4>Last 3 games</h4><div class="ovl">${last3}</div></
       if(g[3]==null)return `<tr class="fut"><td>${g[0]}</td><td class="op">${op}</td><td class="pt">-</td>${cols.map(()=>'<td>-</td>').join('')}</tr>`;
       gp++;tq+=g[3];
       const vs=cols.map((c,i)=>{const v=val(g[4],c[1]);if(Array.isArray(v))v.forEach((x,j)=>tot[i][j]+=x);else tot[i]+=v;return v});
-      return `<tr><td>${g[0]}</td><td class="op">${op}</td><td class="pt">${(Math.round(g[3]*10)/10).toFixed(1)}</td>${vs.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
+      return `<tr><td>${g[0]}</td><td class="op">${op}</td><td class="pt">${fp(g[3])}</td>${vs.map(v=>`<td>${cell(v)}</td>`).join('')}</tr>`}).join('');
     $('glb').innerHTML=`${cats.length>1?`<div class="seg gls" role="tablist">${cats.map((c,i)=>`<button role="tab" data-gc="${i}" aria-selected="${i===ci}">${c[0]}</button>`).join('')}</div>`:''}<table class="glt"><thead><tr><th>Wk</th><th>Opp</th><th>FPts</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody>
-<tfoot><tr><td colspan="2">Total · ${gp} G</td><td class="pt">${tq.toFixed(1)}</td>${tot.map(v=>`<td>${cell(Array.isArray(v)?v.map(x=>Math.round(x*10)/10):Math.round(v*10)/10)}</td>`).join('')}</tr>
-<tr class="avg"><td colspan="2">Per game</td><td class="pt">${gp?(tq/gp).toFixed(1):'-'}</td>${tot.map(v=>`<td>${gp?(Array.isArray(v)?v.map(x=>(x/gp).toFixed(1)).join('/'):(v/gp).toFixed(1)):'-'}</td>`).join('')}</tr></tfoot></table>`}
+<tfoot><tr><td colspan="2">Total · ${gp} G</td><td class="pt">${fp(tq)}</td>${tot.map(v=>`<td>${cell(Array.isArray(v)?v.map(x=>Math.round(x*10)/10):Math.round(v*10)/10)}</td>`).join('')}</tr>
+<tr class="avg"><td colspan="2">Per game</td><td class="pt">${gp?fp(tq/gp):'-'}</td>${tot.map(v=>`<td>${gp?(Array.isArray(v)?v.map(x=>(x/gp).toFixed(1)).join('/'):(v/gp).toFixed(1)):'-'}</td>`).join('')}</tr></tfoot></table>`}
   $('glb').scrollTop=0;
   if($('glog').hidden){$('glog').hidden=false;document.body.style.overflow='hidden'}
 }
