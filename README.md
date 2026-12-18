@@ -4,7 +4,7 @@ The Real Bros fantasy league app: standings, matchups, manager pages and rivalri
 
 - Website: GitHub Pages (this repository)
 - Data and bet board: Supabase (free plan)
-- ESPN updates: a Supabase Edge Function (`supabase/functions/espn-sync`) run by `supabase/cron.sql`: every minute on Thursdays, Saturdays, Sundays and Mondays (Toronto time), every 15 minutes otherwise. The GitHub Actions job (`.github/workflows/espn-sync.yml`) is a backup and the only thing that loads 2021 to 2025 history.
+- ESPN updates: a Supabase Edge Function (`supabase/functions/espn-sync`) run by `supabase/cron.sql`: every 20 seconds while an NFL game is on, every minute on Thursdays, Saturdays, Sundays and Mondays (Toronto time), every 15 minutes otherwise. The GitHub Actions job (`.github/workflows/espn-sync.yml`) is a backup and the only thing that loads 2021 to 2025 history.
 
 ## Files
 
@@ -18,7 +18,7 @@ The Real Bros fantasy league app: standings, matchups, manager pages and rivalri
 | `supabase/profiles-v2.sql` | Profiles with PIN sign-in; run after schema.sql |
 | `sync/espn-sync.mjs` | Pulls ESPN and writes to Supabase (GitHub Actions version, includes past seasons) |
 | `supabase/functions/espn-sync/index.ts` | Same sync for this season, as a Supabase Edge Function |
-| `supabase/cron.sql` | Runs that function (every minute on game days, every 15 minutes otherwise); run once in SQL Editor |
+| `supabase/cron.sql` | Runs that function (every 20 seconds during games, every minute on game days, every 15 minutes otherwise); run once in SQL Editor |
 | `.github/workflows/espn-sync.yml` | Runs the sync every 15 minutes (created on GitHub from `espn-sync-workflow.yml`) |
 
 ## One-time setup

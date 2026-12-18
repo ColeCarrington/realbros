@@ -1,6 +1,6 @@
 // Real Bros ESPN sync, as a Supabase Edge Function.
 // Pulls this season from ESPN and writes it to league_data (rows 'espn' and 'h2h').
-// Called by pg_cron (see supabase/cron.sql): every minute on game days, every 15 minutes otherwise, and by the app's Refresh button.
+// Called by pg_cron (see supabase/cron.sql): every 20 seconds while an NFL game is on, every minute on game days, every 15 minutes otherwise, and by the app's Refresh button.
 //
 // Setup: Supabase dashboard -> Edge Functions -> Deploy a new function -> Via editor.
 // Name it espn-sync, paste this whole file, deploy. Then in the function's Details,
@@ -11,7 +11,7 @@ const LEAGUE = 151544936;
 const SEASON = 2026;
 const NAMES: Record<number, string> = {1:'Blake',2:'Vlaad',3:'Sam',4:'Cole',5:'Tyler',6:'Luca',7:'Ryan',8:'Jonny',9:'Andrew',10:'Evan'};
 const POS: Record<number, string> = {1:'QB',2:'RB',3:'WR',4:'TE',5:'K',16:'D/ST'};
-const MIN_GAP_MS = 45_000; // ignore calls within 45 seconds of the last sync (the timer runs every minute on game days)
+const MIN_GAP_MS = 15_000; // ignore calls within 15 seconds of the last sync (the timer runs every 20 seconds during games)
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -41,10 +41,18 @@ async function sb(path: string, init: RequestInit = {}): Promise<Any> {
   return res.status === 204 ? null : res.json().catch(() => null);
 }
 const getRow = async (id: string) => ((await sb(`league_data?id=eq.${id}&select=data,updated_at`)) || [])[0] ?? null;
-const putRow = (id: string, data: unknown) => sb('league_data', {
-  method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
-  body: JSON.stringify([{ id, data, updated_at: new Date().toISOString() }]),
-});
+const lastPut: Record<string, string> = {};
+// Writes a row. Rows other than 'espn' are skipped when nothing changed, so the app doesn't re-download them.
+const putRow = async (id: string, data: unknown) => {
+  const j = JSON.stringify(data);
+  if (id !== 'espn' && lastPut[id] === j) return null;
+  const r = await sb('league_data', {
+    method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify([{ id, data, updated_at: new Date().toISOString() }]),
+  });
+  lastPut[id] = j;
+  return r;
+};
 
 const pts = (s: Any) => s ? (s.totalPointsLive ?? s.totalPoints ?? 0) : 0;
 const round2 = (n: number | null | undefined) => n == null ? null : Math.round(n * 100) / 100;
