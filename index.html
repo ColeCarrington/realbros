@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261217232424">
+<meta name="rb-build" content="20261217232908">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -478,6 +478,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .mgro{margin-top:12px;width:100%}
 #mgrb .wrap{padding:0 14px 16px}#mgrb h2{font-size:18px;margin-top:8px}
 .msg.act .ac{font-size:14px;margin-top:4px}.ac i{display:inline-block;width:18px;font-style:normal;font-weight:800}.ac-a{color:#16a34a}.ac-d{color:#b4232f}.ac-t{color:var(--turf)}
+.ovst{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.ovst.sub{font-weight:400;color:var(--mut)}
 .nws article{margin:12px 14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
 .nws small{font-size:12px;color:var(--mut)}.nws h4{margin:4px 0 6px;font-size:15px;line-height:1.35;font-weight:600}.nws p{margin:0 0 6px;font-size:14px;line-height:1.45;color:var(--mut)}
 .nws a{font-size:13px;color:var(--turf);font-weight:600;text-decoration:none}
@@ -1031,7 +1032,7 @@ function openLog(pid,fb,tab){
     const opp=wg&&wg[1]!=null?(wg[2]?'vs ':'@ ')+(LOGS.teams[wg[1]]||''):'Bye';
     const next=L.g.filter(g=>g[0]>E.week).slice(0,3).map(g=>`<div><span>Wk ${g[0]}</span><b>${g[1]==null?'BYE':(g[2]?'vs ':'@ ')+esc(LOGS.teams[g[1]]||'')}</b></div>`).join('');
     const last3=played.slice(-3).reverse().map(g=>`<div><span>Wk ${g[0]} ${(g[2]?'vs ':'@')}${esc(LOGS.teams[g[1]]||'')}</span><b>${g[3].toFixed(2)}</b></div>`).join('');
-    $('glb').innerHTML=`<div class="ovc"><h4>Week ${E.week} matchup</h4><div class="ovm"><div><b>${esc(opp)}</b><small>${c&&c[2]?(lv.state==='pre'?kick(c[2]):lv.state==='live'?'Live now':'Final'):''}</small></div><div class="ovp"><b>${lv.pts!=null?lv.pts.toFixed(2):rp[3]!=null?Number(rp[3]).toFixed(2):'—'}</b><small>${lv.pts!=null?'Points'+(rp[3]!=null?' · proj '+Number(rp[3]).toFixed(2):''):'Proj. pts'}</small></div></div></div>
+    $('glb').innerHTML=`<div class="ovc"><h4>Week ${E.week} matchup</h4><div class="ovm"><div><b>${esc(opp)}</b><small>${c&&c[2]?(lv.state==='pre'?kick(c[2]):gameHTML([name,pos,0,0,0,pid],lv).replace(/^[^ ]+ [A-Z]+ (· )?/,'')):''}</small></div><div class="ovp"><b>${lv.pts!=null?lv.pts.toFixed(2):rp[3]!=null?Number(rp[3]).toFixed(2):'—'}</b><small>${lv.pts!=null?'Points'+(rp[3]!=null?' · proj '+projTxt(rp.length?rp:[name,pos,20,null,null,pid],lv):''):'Proj. pts'}</small></div></div>${(()=>{const st=(lv.state==='live'||lv.state==='final')?statLine([name,pos,0,0,0,pid]):'';return st?`<div class="ovst">${esc(st)}</div>`:lv.state==='live'?'<div class="ovst sub">No stats yet</div>':''})()}</div>
 <div class="ovc"><h4>Season</h4><div class="ovg"><div><b>${tp.toFixed(1)}</b><span>Total pts</span></div><div><b>${played.length}</b><span>Games</span></div><div><b>${played.length?Math.max(...played.map(g=>g[3])).toFixed(1):'—'}</b><span>Best game</span></div></div></div>
 ${last3?`<div class="ovc"><h4>Last 3 games</h4><div class="ovl">${last3}</div></div>`:''}${next?`<div class="ovc"><h4>Coming up</h4><div class="ovl">${next}</div></div>`:''}
 <button class="lnk ovmore" data-tab="log">Full game log →</button>`}
