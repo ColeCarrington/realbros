@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
         const s = wk[w], tm = s?.proTeamId || team, gm = games[tm]?.[w];
         if (!gm) { g.push([w, null]); continue; }
         if (!s) { g.push([w, gm[0], gm[1], null]); continue; }
-        g.push([w, gm[0], gm[1], round2(s.appliedTotal ?? 0), LOG_STATS.map(k => round2(s.stats?.[k] ?? 0))]);
+        g.push([w, gm[0], gm[1], round2(s.appliedTotal ?? 0), LOG_STATS.map(k => round2(s.stats?.[k] ?? 0)), Object.keys(s.stats || {}).length ? 0 : 1]); // last: 1 = inactive (ESPN sends an empty stat line)
       }
       players[pl.id] = { n: pl.fullName, pos: POS[pl.defaultPositionId] || '?', tm: abbr[team] || '', tid: team, bye: byes[team] || 0, inj: pl.injuryStatus || (pl.injured ? 'INJURED' : 'ACTIVE'), own: round2(pl.ownership?.percentOwned ?? null), st: round2(pl.ownership?.percentStarted ?? null), g };
     }

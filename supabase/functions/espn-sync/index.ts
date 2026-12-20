@@ -102,7 +102,7 @@ async function gameLogs(ids: number[], W: number): Promise<Any> {
       const gm = games[tm]?.[w];
       if (!gm) { g.push([w, null]); continue; }                    // bye
       if (!s) { g.push([w, gm[0], gm[1], null]); continue; }       // no stats (did not play, or not yet)
-      g.push([w, gm[0], gm[1], round2(s.appliedTotal ?? 0), LOG_STATS.map(k => round2(s.stats?.[k] ?? 0))]);
+      g.push([w, gm[0], gm[1], round2(s.appliedTotal ?? 0), LOG_STATS.map(k => round2(s.stats?.[k] ?? 0)), Object.keys(s.stats || {}).length ? 0 : 1]); // last: 1 = inactive (ESPN sends an empty stat line)
     }
     players[pl.id] = { n: pl.fullName, pos: POS[pl.defaultPositionId] || '?', tm: abbr[team] || '', tid: team, bye: byes[team] || 0, inj: pl.injuryStatus || (pl.injured ? 'INJURED' : 'ACTIVE'), own: round2(pl.ownership?.percentOwned ?? null), st: round2(pl.ownership?.percentStarted ?? null), g };
   }
@@ -194,9 +194,14 @@ Deno.serve(async req => {
     const last = await getRow('espn');
     const age = last?.updated_at ? Date.now() - Date.parse(last.updated_at) : Infinity;
     if (age < MIN_GAP_MS) return json({ ok: true, skipped: true, ageSeconds: Math.round(age / 1000) });
-    return json({ ok: true, ...(await sync()) });
+    const r = await sync();
+    // game alerts: the notify function compares with last time and pushes touchdowns, lead changes and finals
+    let alerts: unknown = null;
+    try { alerts = await (await fetch(`${SUPABASE_URL}/functions/v1/notify`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(15000) })).json(); } catch (e) { alerts = { error: String(e) }; }
+    return json({ ok: true, ...r, alerts });
   } catch (e) {
     console.error(e);
     return json({ ok: false, error: String((e as Error).message || e) }, 500);
   }
 });
+

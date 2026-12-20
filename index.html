@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220220441">
+<meta name="rb-build" content="20261220220806">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1414,8 +1414,8 @@ $('tcard').addEventListener('click',e=>{
   swapSel=null;drawTeams();
 },true);
 $('tcard').addEventListener('change',e=>{if(e.target.id==='twsel'){const w=+e.target.value;twWk=w===E.week?null:w;swapSel=null;drawTeams();return}if(e.target.id==='betasw'){try{localStorage.setItem('rb-beta-swap',e.target.checked?'1':'0')}catch(x){}swapSel=null;drawTeams()}});
-// a game he didn't play: no points and every stat zero (ESPN logs inactive weeks that way)
-const dnp=g=>g&&+g[3]===0&&(!Array.isArray(g[4])||g[4].every(x=>!+x));
+// a game he didn't play: the sync marks weeks where ESPN sent an empty stat line (inactive) with a trailing 1
+const dnp=g=>!!g&&g[5]===1;
 function openLog(pid,fb,tab){LASTLOG=[pid,fb];if(!pLog(pid))fetchXLog(pid,fb);
   const L=pLog(pid),rp=Object.values(E.rosters).flat().find(p=>String(p[5])===String(pid))||fb||[];
   const name=L?L.n:rp[0]||'Player',pos=L?L.pos:rp[1]||'',rk=rp[4]||(WVP[pid]&&WVP[pid].rk),own=ownerOf(pid);
