@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220184409">
+<meta name="rb-build" content="20261220184935">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -397,6 +397,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <section class="band" id="lgsec" data-v="feed" data-ov="league"><div class="wrap">
 <h2>League</h2>
 
+<div class="row chips" id="lfilt" style="margin-top:10px"><button data-lf="all" aria-pressed="true">All</button><button data-lf="chat" aria-pressed="false">Chat only</button></div>
 <div id="lwho"></div>
 <div class="chatf" id="chatf" hidden><input id="chatin" maxlength="280" placeholder="Say something to the league" aria-label="Message"><button id="chatsend">Send</button></div>
 <div class="feed" id="lfeed"></div>
@@ -552,7 +553,12 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .ptabs button[aria-selected="true"]{color:var(--turf);border-bottom-color:var(--turf)}
 .mgh{display:flex;align-items:center;gap:14px}.mgh .av{width:56px;height:56px}.mgh h3{margin:0;font-size:22px}.mgh small{color:var(--mut);font-size:13px}
 .mgro{margin-top:12px;width:100%}
-#mgrb .wrap{padding:0 14px 16px}#mgrb h2{font-size:18px;margin-top:8px}
+#tabs a[data-t="feed"],#seg2 [data-o="league"]{position:relative}
+.unread::after{content:'';position:absolute;top:6px;left:calc(50% + 7px);width:9px;height:9px;border-radius:50%;background:#ef4444;box-shadow:0 0 0 2px var(--bg)}
+#seg2 [data-o="league"].unread::after{top:8px;left:auto;right:14px}
+.lh.mgrcd{margin-top:26px;padding-top:14px;border-top:1px solid var(--line)}
+
+#mgrb .wrap{padding:0 14px 16px}#mgrr{padding:6px 14px 0}#mgrr .lr{padding:9px 0}#mgrb h2{font-size:18px;margin-top:8px}
 .msg.act .ac{font-size:14px;margin-top:4px}.ac i{display:inline-block;width:18px;font-style:normal;font-weight:800}.ac-a{color:#16a34a}.ac-d{color:#b4232f}.ac-t{color:var(--turf)}
 .ovst{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:15px;font-weight:600}.ovst.sub{font-weight:400;color:var(--mut)}
 .nws article{margin:12px 14px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px}
@@ -784,7 +790,7 @@ function drawFull(){const cur=String(sea)===String(Y.indexOf(2026)),aggS=agg(),R
   const f2=v=>v==null?'—':Number(v).toFixed(2);
   const last=aggS?['Titles',r=>r.ti||'—']:cur?['Playoff %',r=>r.po==null?'—':Math.round(r.po)+'%']:['Playoffs',r=>r.res===1?'Champ':r.res===2?'Final':r.res===3?'3rd':r.seed<=6?'Made':'—'];
   const cols=[['Record',r=>`${r.w}-${r.l}`],['Win%',pct],['GB',gb],...(cur?[['Waiver',r=>r.wr??'—']]:[]),[aggS?'PF':'PF',r=>aggS?Math.round(r.pf):f2(r.pf)],[aggS?'PA':'PA',r=>aggS?Math.round(r.pa):f2(r.pa)],...(cur?[['Strk',r=>r.stk?`<span class="${r.stk[0]==='W'?'sw':'sl'}">${r.stk}</span>`:'—']]:aggS?[['Playoffs',r=>`${r.pt} of ${r.ns}`]]:[]),last];
-  $('ftab').innerHTML=`<table class="ft"><thead><tr><th class="fs">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr data-n="${esc(r.n)}"><td class="fs"><span class="fsr"><i class="fsk">${r.seed}${mark(r)?`<em>${mark(r)}</em>`:''}</i>${AV(r.n)}<span class="fsn"><b>${esc(r.n)}${rings(aggS?titles(r.n).filter(y=>idx().includes(Y.indexOf(y))).length:cur?(champ[2026]===r.n?1:0):(r.res===1?1:0))}</b><small>${r.tt?esc(r.tt):''}</small></span></span></td>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>${(cur&&done)||(!aggS&&!cur)?'<p class="ftg">x clinched playoffs · z first-round bye · * 1st seed · e eliminated</p>':''}`;
+  $('ftab').innerHTML=`<table class="ft"><thead><tr><th class="fs">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr data-n="${esc(r.n)}"><td class="fs"><span class="fsr"><i class="fsk">${r.seed}${mark(r)?`<em>${mark(r)}</em>`:''}</i>${AV(r.n)}<span class="fsn"><b>${esc(r.n)}${rings(titles(r.n).length)}</b><small>${r.tt?esc(r.tt):''}</small></span></span></td>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>${(cur&&done)||(!aggS&&!cur)?'<p class="ftg">x clinched playoffs · z first-round bye · * 1st seed · e eliminated</p>':''}`;
 }
 $('ftab').addEventListener('click',e=>{const r=e.target.closest('tr[data-n]');if(r)openMgr(r.dataset.n)});
 $('sview').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSView(b.dataset.sw)});
@@ -839,8 +845,8 @@ function drawCard(){if(typeof drawRiv==='function'&&typeof E!=='undefined')setTi
   $('cols').innerHTML=Y.map((y,i)=>{const h=Math.max(12,(m.pf[i]-lo)/(hi-lo)*100),g=champ[y]===m.n;return `<div class="col${i===3?' era':''}"><div class="bar ${i<3?'e2':'e3'}${g?' g':''}" style="height:${h.toFixed(1)}%">${m.pl[i]}</div><small><b>${Math.round(m.pf[i])}</b><br>${y}</small></div>`}).join('');
 }
 const VIEWS=['feed','team','matchups','players','league'];
-let ov='odds';
-function setOv(x){ov=x;document.querySelectorAll('[data-ov]').forEach(el=>el.classList.toggle('sv-off',el.dataset.ov!==ov));document.querySelectorAll('#seg2 button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.o===ov)))}
+let ov='odds',CURV=null;
+function setOv(x){ov=x;setTimeout(()=>{try{updUnread()}catch(e){}},0);document.querySelectorAll('[data-ov]').forEach(el=>el.classList.toggle('sv-off',el.dataset.ov!==ov));document.querySelectorAll('#seg2 button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.o===ov)))}
 $('seg2').addEventListener('click',e=>{const b=e.target.closest('button');if(b){setOv(b.dataset.o);window.scrollTo(0,0)}});
 let sv='table';
 function setSv(x){sv=x;document.querySelectorAll('[data-sv]').forEach(el=>el.classList.toggle('sv-off',el.dataset.sv!==sv));document.querySelectorAll('#seg button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.s===sv)))}
@@ -856,6 +862,7 @@ function show(v){
   if(!VIEWS.includes(v))v='league';
   if(v==='players')loadWaivers();
   if(v==='feed')loadActivity();
+  CURV=v;setTimeout(()=>{try{updUnread()}catch(e){}},0);
   document.querySelectorAll('[data-v]').forEach(el=>el.classList.toggle('on',el.dataset.v===v));
   document.querySelectorAll('#tabs a').forEach(a=>{if(a.dataset.t===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
   window.scrollTo(0,0);
@@ -868,12 +875,18 @@ function open(n){openMgr(n)}
 /* manager card pop-up: his record and history; "See roster" shows his team on the Team tab */
 let mgrPrev=null;
 function openMgr(n){const t=E.teams.find(x=>x.n===n);if(mgrPrev==null)mgrPrev=who;who=n;
-  $('mgrh').innerHTML=`<div class="mgh">${AV(n,'lg')}<div><h3 id="mgrt">${esc(n)}${rings(titles(n).length)}</h3>${t?`<small>${esc(t.t)} · ${t.w}–${t.l} · ${ord(t.seed)} seed</small>`:''}</div></div>${t?`<button class="mgro" data-roster="${t.id}">See roster</button>`:''}`;
+  $('mgrh').innerHTML=`<div class="mgh">${AV(n,'lg')}<div><h3 id="mgrt">${esc(n)}${rings(titles(n).length)}</h3>${t?`<small>${esc(t.t)} · ${t.w}–${t.l} · ${ord(t.seed)} seed</small>`:''}</div></div>`;
+  let rr=$('mgrr');if(!rr){rr=document.createElement('div');rr.id='mgrr';$('mgrb').prepend(rr)}
+  rr.innerHTML=t?mgrRoster(t):'';
   const w=$('card').querySelector('.wrap');if(w)$('mgrb').appendChild(w);drawCard();$('mgrb').scrollTop=0;
   if($('mgr').hidden){$('mgr').hidden=false;document.body.style.overflow='hidden'}}
+function mgrRoster(t){const r=lineupOf(t.id),st=r.filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2])),bn=r.filter(p=>p[2]===20),ir=r.filter(p=>p[2]===21);
+  const row=(p,bench)=>{const lv=liveOf(p),lab=bench?(p[2]===21?'IR':'BN'):SLOT[p[2]]||p[1];
+    return `<div class="lr${p[2]===21?' ir':''}"><i class="slot p-${String(bench?p[1]:SLOT[p[2]]||p[1]).replace(/[^A-Z]/g,'')}">${esc(lab)}</i><span class="lrm tap" data-pid="${p[5]||''}"><span class="hw">${headshot(p[0],0,p[5])}${p[4]?`<sup class="rk">${p[4]}</sup>`:''}</span><span class="lrn"><b>${esc(p[0])}</b><small>${esc((pLog(p[5])||{}).tm||'')} · ${esc(p[1])}${injTag(p,lv)}</small><small class="lrl">${lv.state==='live'||lv.state==='final'?gameHTML(p,lv):esc(lv.line)}</small></span></span><span class="lrp"><b>${lv.pts!=null?Number(lv.pts).toFixed(2):'—'}</b><small>${projTxt(p,lv)}</small></span></div>`};
+  return `<h4 class="lh" style="margin-top:4px">Roster · Week ${E.week}</h4>${st.map(p=>row(p)).join('')}<h4 class="lh">Bench</h4>${bn.map(p=>row(p,1)).join('')}${ir.length?'<h4 class="lh">Injured reserve</h4>'+ir.map(p=>row(p,1)).join(''):''}<h4 class="lh mgrcd">Manager card</h4>`}
 function closeMgr(){const w=$('mgrb').querySelector('.wrap');if(w)$('card').appendChild(w);$('mgr').hidden=true;document.body.style.overflow='';
   if(mgrPrev!=null){who=TM[tsel]?TM[tsel].n:mgrPrev;mgrPrev=null;drawCard()}}
-$('mgr').addEventListener('click',e=>{const r=e.target.closest('[data-roster]');if(r){const id=+r.dataset.roster;closeMgr();tsel=id;who=TM[id].n;drawTeams();drawCard();go('team');return}
+$('mgr').addEventListener('click',e=>{const pr=e.target.closest('#mgrr [data-pid]');if(pr&&pr.dataset.pid){openLog(pr.dataset.pid);return}const r=e.target.closest('[data-roster]');if(r){const id=+r.dataset.roster;closeMgr();tsel=id;who=TM[id].n;drawTeams();drawCard();go('team');return}
   if(e.target.id==='mgr'||e.target.closest('#mgrx'))closeMgr()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('mgr').hidden)closeMgr()});
 $('who').addEventListener('click',e=>{const b=e.target.closest('button');if(b){who=b.dataset.n;drawCard()}});
@@ -1405,7 +1418,7 @@ $('wvq').addEventListener('input',e=>{wvQ=e.target.value.trim();clearTimeout(wvT
 $('wvpos').addEventListener('click',e=>{const b=e.target.closest('button');if(b){wvPos=b.dataset.k;loadWaivers()}});
 $('wvlist').addEventListener('click',e=>{if(e.target.closest('a'))return;const r=e.target.closest('[data-wpid]');if(!r)return;const id=r.dataset.wpid,p=WVP[id];
   if(p){openLog(String(p.id),[p.n,p.pos,20,p.proj,p.rk,p.id],'ov');return}if(!id.startsWith('r:'))openLog(id)});
-function closeLog(){$('glog').hidden=true;document.body.style.overflow=''}
+function closeLog(){$('glog').hidden=true;document.body.style.overflow=$('mgr').hidden?'':'hidden'}
 $('glog').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t){openLog($('glog').dataset.pid,null,t.dataset.tab);return}if(e.target.id==='glog'||e.target.closest('#glx'))closeLog()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('glog').hidden)closeLog()});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-pid]');if(t&&!t.closest('#glog'))openLog(t.dataset.pid)});
@@ -1615,10 +1628,20 @@ function actCard(a){const P=(ACT&&ACT.players)||{},pn=id=>{const p=P[id];return 
   else body=a.add.map(id=>`<div class="ac"><i class="ac-a">+</i>${pn(id)}</div>`).join('')+a.drop.map(id=>`<div class="ac"><i class="ac-d">−</i>${pn(id)}</div>`).join('');
   const lab=a.kind==='T'?'Trade':a.kind==='W'?'Waiver claim':'Free agent';
   return `<div class="msg act">${AV(mgr)}<div><b>${esc(mgr)}</b><small>${lab} · ${when}</small>${body}</div></div>`}
+let lf='all';
+$('lfilt').addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(b){lf=b.dataset.lf;drawLeagueFeed()}});
 function drawLeagueFeed(){const el=$('lfeed');if(!el)return;
   const me=uid&&PL[uid];$('lwho').innerHTML=!DB?'':me?'':'<button class="wide" data-signin style="margin-top:10px">Sign in to chat</button>';
-  const items=[...CHAT.map(m=>({k:'m',at:m.at||0,v:m})),...((ACT&&ACT.items)||[]).map(a=>({k:'a',at:a.t,v:a}))].sort((a,b)=>b.at-a.at).slice(0,120);
-  el.innerHTML=items.length?items.map(x=>x.k==='m'?msgCard(x.v):actCard(x.v)).join(''):'<p class="sub" style="margin:0">Nothing yet. Say something.</p>'}
+  const items=[...CHAT.map(m=>({k:'m',at:m.at||0,v:m})),...(lf==='chat'?[]:((ACT&&ACT.items)||[]).map(a=>({k:'a',at:a.t,v:a})))].sort((a,b)=>b.at-a.at).slice(0,120);
+  [...$('lfilt').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.lf===lf));
+  el.innerHTML=items.length?items.map(x=>x.k==='m'?msgCard(x.v):actCard(x.v)).join(''):`<p class="sub" style="margin:0">${lf==='chat'?'No messages yet. Say something.':'Nothing yet. Say something.'}</p>`;updUnread()}
+/* unread chat: red dot on the Feed tab (and the League button) until the League feed is seen */
+const CSEEN='rb-chat-seen';
+function updUnread(){const L=Math.max(0,...CHAT.filter(m=>m.by!==uid).map(m=>+m.at||0));let seen=0;try{seen=+localStorage.getItem(CSEEN)||0}catch(e){}
+  if(!seen&&L){seen=L;try{localStorage.setItem(CSEEN,String(L))}catch(e){}}
+  if(L>seen&&CURV==='feed'&&ov==='league'&&document.visibilityState==='visible'){seen=L;try{localStorage.setItem(CSEEN,String(L))}catch(e){}}
+  const on=L>seen;document.querySelectorAll('#tabs a[data-t="feed"],#seg2 [data-o="league"]').forEach(x=>x.classList.toggle('unread',on))}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updUnread()});
 function msgCard(m){return `<div class="msg">${pAv(m.by)}<div><b>${esc(pName(m.by))}</b><small>${new Date(m.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>${m.by===uid&&DB?` <button data-delmsg="${esc(m._id)}" class="x" style="min-height:0;font-size:16px" aria-label="Delete message">×</button>`:''}<p>${esc(m.text)}</p></div></div>`}
 function drawFeed(){
   const items=BETS.filter(b=>b.status!=='cancelled').map(b=>({k:'b',at:b.at||0,v:b})).sort((a,b)=>b.at-a.at);
