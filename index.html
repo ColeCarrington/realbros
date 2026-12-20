@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220185832">
+<meta name="rb-build" content="20261220190033">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -452,6 +452,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 #mx.all .sbc{flex:none;cursor:pointer;padding:10px 12px 12px}
 #mx.all .sbc[aria-current="true"]{border-color:var(--line);box-shadow:0 2px 10px rgba(0,0,0,.06)}
 #mx.all .dots,#mx.all #mxs{display:none}
+.betlock{margin:12px 0 0;font-size:13px;color:var(--mut)}
 .mxsel{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer}.mxsel svg{width:.55em;height:.55em;color:var(--mut)}
 .mxsel select{position:absolute;inset:0;opacity:0;width:100%;height:100%;font-size:16px;cursor:pointer;min-height:0;padding:0;border:0}
 .sbtag{display:block;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--turf);margin-bottom:8px}
@@ -978,21 +979,12 @@ const odds=p=>p<=0?'Out':p>=1?'Won':fm==='pct'?(p*100).toFixed(1)+'%':fm==='dec'
 const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
 const Phi=x=>.5*(1+erf(x/Math.SQRT2));
 let last=null;
-let OB=null,DATA_OK=false;const OBSENT={};
-async function saveOB(key,prog,mu){if(!DATA_OK||OBSENT[key])return;OBSENT[key]=1;
-  try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/odds-base`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,prog,mu})})).json();
-    if(j&&j.key&&j.mu){OB=j;if(j.key===key)runSim()}}catch(e){}}
+// Betting pauses while any league starter's NFL game is in progress
+const gamesLive=()=>Object.keys(E.rosters||{}).some(id=>starters(id).some(p=>{try{return liveOf(p).state==='live'}catch(e){return false}}));
 function runSim(){
   RNG=seeded(2026);
   const sd=+$('sd').value,B=E.bracket||{},N=20000,mu={},w={};
-  // Frozen for the week: everyone simulates from the strengths saved when this week (or playoff result) began
-  const bk=[B.r1a,B.r1b,B.s1,B.s2,B.f],key=[E.week,...bk].map(x=>x==null?'':x).join('|'),prog=E.week*10+bk.filter(Boolean).length,useOB=OB&&OB.key===key;
-  // pre-game strength: ESPN's pre-game player projections for this week's starters (not the live total, which swings during games)
-  const begun=SEEDS.some(t=>starters(t.id).some(p=>{const st=liveOf(p).state;return st==='live'||st==='final'}));
-  // before kickoff: ESPN projection blended with the season average; once the week's games have begun, projections already include live results, so the season average alone
-  const pre=id=>{if(begun)return seasonAvg(id);const st=starters(id),pj=st.reduce((x,p)=>x+(+p[3]||0),0),wt=+$('pw').value/100;return st.length&&pj>0?wt*pj+(1-wt)*seasonAvg(id):mean(id)};
-  SEEDS.forEach(t=>{mu[t.id]=useOB&&OB.mu[t.id]!=null?+OB.mu[t.id]:pre(t.id);w[t.id]=0});
-  if(!useOB)saveOB(key,prog,mu);
+  SEEDS.forEach(t=>{mu[t.id]=mean(t.id);w[t.id]=0});
   const play=(a,b)=>mu[a]+sd*gauss()>mu[b]+sd*gauss()?a:b;
   const [s1,s2,s3,s4,s5,s6]=SEEDS.map(t=>t.id);
   const O={A:new Int16Array(N),B:new Int16Array(N),X:new Int16Array(N),Y:new Int16Array(N),C:new Int16Array(N),mA:new Float32Array(N),mB:new Float32Array(N),mX:new Float32Array(N),mY:new Float32Array(N),mC:new Float32Array(N)};
@@ -1508,7 +1500,7 @@ function drawParlay(){
   const p=pOf(legs);
   let st=10;try{st=+(localStorage.getItem('rb-stake')||10)}catch(e){}
   $('slip').innerHTML=legs.map((l,i)=>`<div class="lg"><b>${esc(TM[l.id].n)}${l.t==='s'?' '+fmtSp(spreadOf(l.id)):''}<small>${MK[l.t]}</small></b><span>${odds(pOf([l]))}</span><button class="x" data-i="${i}" aria-label="Remove">\u00d7</button></div>`).join('')+
-  `<div class="tot"><div><b class="acc">${p>0?(fm==='pct'?(p*100).toFixed(1)+'%':fm==='dec'?(1/p).toFixed(2):ml(p)):'No chance'}</b><span>${legs.length>1?legs.length+'-leg parlay':'single'}${p>0?' \u00b7 '+(p*100).toFixed(1)+'% to hit':''}</span></div><div><label for="stake" style="font-size:13px;color:var(--mut)">Stake ($)</label><input id="stake" type="number" min="1" step="1" inputmode="decimal" value="${st}"></div><div><b id="pay">${p>0?'$'+(st/p).toFixed(2):'\u2014'}</b><span>fair payout</span></div></div><div class="row" style="margin-top:14px"><button id="post"${legs.length&&p>0?'':' disabled'}>Post to bet board</button><button id="clr">Clear slip</button></div>`;
+  `<div class="tot"><div><b class="acc">${p>0?(fm==='pct'?(p*100).toFixed(1)+'%':fm==='dec'?(1/p).toFixed(2):ml(p)):'No chance'}</b><span>${legs.length>1?legs.length+'-leg parlay':'single'}${p>0?' \u00b7 '+(p*100).toFixed(1)+'% to hit':''}</span></div><div><label for="stake" style="font-size:13px;color:var(--mut)">Stake ($)</label><input id="stake" type="number" min="1" step="1" inputmode="decimal" value="${st}"></div><div><b id="pay">${p>0?'$'+(st/p).toFixed(2):'\u2014'}</b><span>fair payout</span></div></div>${gamesLive()?'<p class="betlock">Betting is paused while games are being played. It reopens when they finish.</p>':''}<div class="row" style="margin-top:14px"><button id="post"${legs.length&&p>0&&!gamesLive()?'':' disabled'}>Post to bet board</button><button id="clr">Clear slip</button></div>`;
 }
 $('mk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.dataset.t,id=+b.dataset.id;
   if(has(t,id))legs=legs.filter(l=>!(l.t===t&&l.id===id));
@@ -1620,19 +1612,20 @@ async function postBet(){
   let st=10;try{st=+(localStorage.getItem('rb-stake')||10)}catch(e){}
   const sv=+($('stake')&&$('stake').value)||st;if(!(sv>0))return;
   const L=legs.map(l=>({t:l.t,id:l.id,wk:E.week,line:l.t==='s'?spreadOf(l.id):null}));
+  if(gamesLive()){alertLine('Betting is paused while games are being played.');drawParlay();return}
   if(L.some(started)){alertLine('One of those games has already started.');go('bets');return}
   const {error}=await DB.from('bets').insert({by:uid,legs:L,p:Math.round(p*10000)/10000,stake:Math.round(sv*100)/100,status:'open'});if(error){go('bets');lockWrites(error);return}legs=[];drawParlay();go('bets');loadBoard()}
 function betCard(b){
-  const r=betRes(b),open=b.status==='open',closed=open&&(b.legs||[]).some(started),mine=b.by===uid,w=winAmt(b);
+  const r=betRes(b),open=b.status==='open',closed=open&&(b.legs||[]).some(started),paused=open&&!closed&&gamesLive(),mine=b.by===uid,w=winAmt(b);
   const leg=l=>{const x=legRes(l);return `<li><i class="${x}">${x==='P'?'•':x}</i>${esc(legTxt(l))}</li>`};
   let st='';
   if(b.status==='cancelled')st='<span class="st" style="color:var(--mut)">Cancelled</span>';
-  else if(open)st=closed?'<span class="st" style="color:var(--mut)">Closed, nobody took it</span>':'<span class="st" style="color:var(--turf)">Open</span>';
+  else if(open)st=closed?'<span class="st" style="color:var(--mut)">Closed, nobody took it</span>':paused?'<span class="st" style="color:var(--mut)">Paused during games</span>':'<span class="st" style="color:var(--turf)">Open</span>';
   else if(r==='P')st=`<span class="st">Taken by ${esc(pName(b.taker))}</span>`;
   else st=`<span class="st pos">${r==='W'?esc(pName(b.by))+' wins '+money(w):esc(pName(b.taker))+' wins '+money(b.stake)}</span>`;
   const acts=[];
-  if(open&&!closed&&!mine&&DB&&PL[uid]&&!writeLocked)acts.push(`<button data-take="${esc(b._id)}">Take it</button>`);
-  if(open&&!closed&&DB&&PL[uid]&&!writeLocked){if(guestFor===b._id)acts.push(`<input class="gname" maxlength="24" placeholder="Their name" aria-label="Off-app taker name" style="font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);flex:1;min-width:8em"><button data-guestsave="${esc(b._id)}">Save</button>`);else acts.push(`<button data-guest="${esc(b._id)}">Taken off-app</button>`)}
+  if(open&&!closed&&!paused&&!mine&&DB&&PL[uid]&&!writeLocked)acts.push(`<button data-take="${esc(b._id)}">Take it</button>`);
+  if(open&&!closed&&!paused&&DB&&PL[uid]&&!writeLocked){if(guestFor===b._id)acts.push(`<input class="gname" maxlength="24" placeholder="Their name" aria-label="Off-app taker name" style="font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--bg);color:var(--ink);flex:1;min-width:8em"><button data-guestsave="${esc(b._id)}">Save</button>`);else acts.push(`<button data-guest="${esc(b._id)}">Taken off-app</button>`)}
   if(open&&!closed&&(mine||isOwn)&&DB&&!writeLocked)acts.push(`<button data-cancel="${esc(b._id)}">${mine?'Cancel':'Remove'}</button>`);
   const o=fm==='dec'?(1/b.p).toFixed(2):fm==='pct'?(b.p*100).toFixed(1)+'%':ml(b.p);
   return `<div class="bet"><div class="top">${pAv(b.by)}<div><b>${esc(pName(b.by))}</b><small>${(b.legs||[]).length>1?(b.legs.length+'-leg parlay'):'single'} · ${new Date(b.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div><span class="od">${o}</span></div><ul>${(b.legs||[]).map(leg).join('')}</ul><div class="terms">Risks <b>${money(b.stake)}</b> to win <b>${money(w)}</b>. Taker risks ${money(w)} to win ${money(b.stake)}.</div><div class="act">${st}${acts.join('')}</div></div>`}
@@ -1672,10 +1665,10 @@ function drawFeed(){
   $('ledger').innerHTML=ids.length?ids.map(k=>`<div>${pAv(k)}<b style="font-weight:600">${esc(pName(k))}</b><span class="${L[k]>=0?'pos':'neg'}">${L[k]>=0?'+':''}${money(L[k])}</span></div>`).join(''):'<p class="sub" style="margin:8px 0 0;font-size:14px">Nothing settled yet.</p>'}
 $('feed').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!DB)return;
   try{
-    if(b.dataset.take){const x=BETS.find(v=>v._id===b.dataset.take);if(!x||x.status!=='open'||x.by===uid||(x.legs||[]).some(started))return;b.disabled=true;
+    if(b.dataset.take){const x=BETS.find(v=>v._id===b.dataset.take);if(!x||x.status!=='open'||x.by===uid||(x.legs||[]).some(started))return;if(gamesLive()){alertLine('Betting is paused while games are being played.');drawFeed();return}b.disabled=true;
       const {data,error}=await DB.from('bets').update({status:'taken',taker:uid,taken_at:new Date().toISOString()}).eq('id',x._id).eq('status','open').select();if(error)throw error;if(!data||!data.length)alertLine('Someone already took that one.');loadBoard()}
     if(b.dataset.guest){guestFor=b.dataset.guest;drawFeed();const i=document.querySelector('.gname');if(i)i.focus();return}
-    if(b.dataset.guestsave){const i=b.parentElement.querySelector('.gname'),n=(i&&i.value||'').trim().slice(0,24);if(!n){i&&i.focus();return}const x=BETS.find(v=>v._id===b.dataset.guestsave);if(!x||x.status!=='open')return;b.disabled=true;guestFor=null;{const {error}=await DB.from('bets').update({status:'taken',taker:'guest:'+n,taken_at:new Date().toISOString()}).eq('id',x._id).eq('status','open');if(error)throw error;loadBoard()}return}
+    if(b.dataset.guestsave){const i=b.parentElement.querySelector('.gname'),n=(i&&i.value||'').trim().slice(0,24);if(!n){i&&i.focus();return}const x=BETS.find(v=>v._id===b.dataset.guestsave);if(!x||x.status!=='open')return;if(gamesLive()){alertLine('Betting is paused while games are being played.');drawFeed();return}b.disabled=true;guestFor=null;{const {error}=await DB.from('bets').update({status:'taken',taker:'guest:'+n,taken_at:new Date().toISOString()}).eq('id',x._id).eq('status','open');if(error)throw error;loadBoard()}return}
     if(b.dataset.cancel){b.disabled=true;const {error}=await DB.from('bets').update({status:'cancelled'}).eq('id',b.dataset.cancel).eq('by',uid);if(error)throw error;loadBoard()}
     if(b.dataset.delmsg){const {error}=await DB.from('chat').delete().eq('id',b.dataset.delmsg).eq('by',uid);if(error)throw error;loadBoard()}
   }catch(err){lockWrites(err)}});
@@ -1696,7 +1689,7 @@ function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Ob
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();if(sview==='f')drawFull();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
 async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('id,data');if(ids&&ids.length)q=q.in('id',ids);const {data,error}=await q;if(error||!data)return;
-  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs'),ob=data.find(r=>r.id==='oddsbase');if(ob&&ob.data&&ob.data.mu){OB=ob.data;if(!es)try{runSim()}catch(e){}}if(es)DATA_OK=true;if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
+  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs');if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
   if(es)applyData(es.data);if(anyLive()&&Date.now()-POSS_AT>15e3)loadPoss()}
 let reloadT=null,dataT=null;const dataIds=new Set();const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
