@@ -1,5 +1,5 @@
 // Real Bros standings details for the League tab's full table: waiver order, streak, games back and playoff odds from ESPN.
-// GET /functions/v1/league-table -> { week, teams: [{ id, wr, stk, gb, pf, pa, w, l, seed, po, clinch }] }
+// GET /functions/v1/league-table -> { week, teams: [{ id, wr, stk, gb, pf, pa, w, l, seed, po, clinch, trd, acq }] }
 const LEAGUE = 151544936;
 const SEASON = 2026;
 const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, OPTIONS', 'Access-Control-Allow-Headers': '*' };
@@ -24,6 +24,7 @@ Deno.serve(async (req: Request) => {
         gb: o.gamesBack ?? null, pf: r2(o.pointsFor), pa: r2(o.pointsAgainst), w: o.wins ?? 0, l: o.losses ?? 0, tie: o.ties ?? 0,
         seed: t.playoffSeed ?? null, po: sim.playoffPct != null ? r2(sim.playoffPct * (sim.playoffPct <= 1 ? 100 : 1)) : null,
         clinch: t.playoffClinchType || null,
+        trd: t.transactionCounter?.trades ?? null, acq: t.transactionCounter?.acquisitions ?? null,
       };
     });
     return Response.json({ week: j.status?.currentMatchupPeriod ?? null, regWeeks: j.settings?.scheduleSettings?.matchupPeriodCount ?? null, teams }, { headers: { ...CORS, 'Cache-Control': 'public, max-age=120' } });
