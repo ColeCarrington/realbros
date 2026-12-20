@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261218220009">
+<meta name="rb-build" content="20261220183926">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -73,6 +73,17 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .rk{font-family:"Saira Condensed",sans-serif;font-size:20px;color:var(--mut);grid-row:1/3;align-self:start}
 .nm{font-weight:600;font-size:16px}
 .mv{display:block;font-size:13px;font-weight:400;color:var(--mut);line-height:1.3;margin-top:1px}
+.ftw{overflow-x:auto;margin:4px -18px 0;padding:0 18px;scrollbar-width:none}.ftw::-webkit-scrollbar{display:none}
+.ft{border-collapse:separate;border-spacing:0;font-size:13px;white-space:nowrap;min-width:100%}
+.ft th{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--mut);text-align:right;padding:8px 9px;border-bottom:1px solid var(--line)}
+.ft td{text-align:right;padding:9px 9px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;cursor:pointer}
+.ft tbody tr:nth-child(odd) td{background:var(--turf2)}
+.ft .fs{position:sticky;left:0;z-index:1;text-align:left;background:var(--bg);box-shadow:1px 0 0 var(--line)}
+.ft tbody tr:nth-child(odd) td.fs{background:var(--turf2)}
+.fsr{display:flex;align-items:center;gap:8px}.fsk{font-style:normal;color:var(--mut);font-size:12px;min-width:30px;text-align:right}.fsk em{font-style:normal;margin-right:3px;font-size:11px}
+.ft .av{width:28px;height:28px;flex:none}.fsn{display:flex;flex-direction:column;max-width:104px}.fsn b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis}.fsn small{font-size:11.5px;color:var(--mut)}
+.ft .sw{color:#16a34a;font-weight:600}.ft .sl{color:var(--turf);font-weight:600}
+.ftg{font-size:11px;color:var(--mut);margin:10px 0 0}
 .sttop{display:flex;align-items:center;gap:10px;margin-bottom:10px}.sttop select{flex:1;min-width:0;max-width:260px}
 .svw{display:inline-flex;flex:none;background:var(--turf2);border-radius:999px;padding:3px;margin-left:auto}
 .svw button{min-height:34px;padding:0 14px;border:0;background:none;font-size:14px;color:var(--mut)}
@@ -97,9 +108,10 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <div class="band" data-v="league" style="padding-bottom:0"><div class="wrap"><div class="seg" id="seg" role="tablist"><button role="tab" data-s="table">Standings</button><button role="tab" data-s="bracket">Playoffs</button><button role="tab" data-s="power">Power</button><button role="tab" data-s="history">History</button></div></div></div>
 <section class="band" id="board" data-v="league" data-sv="table"><div class="wrap">
 <h2>Standings</h2>
-<div class="sttop"><select id="season" aria-label="Season"></select><div class="svw" id="sview" role="group" aria-label="View"><button data-sw="t" aria-pressed="true">Table</button><button data-sw="c" aria-pressed="false">Chart</button></div></div>
+<div class="sttop"><select id="season" aria-label="Season"></select><div class="svw" id="sview" role="group" aria-label="View"><button data-sw="f" aria-pressed="true">Table</button><button data-sw="t" aria-pressed="false">Leaders</button><button data-sw="c" aria-pressed="false">Chart</button></div></div>
 <div class="row chips" id="metrics"></div>
 <p id="note" class="sub" style="margin:10px 0 0;font-size:12px"></p>
+<div class="ftw" id="ftab"></div>
 <div class="board" id="rows"></div>
 <div id="sc" hidden><div class="scax"><label>Across<select id="scx"></select></label><label>Up<select id="scy"></select></label></div><div class="row chips scopt" id="scopt"></div><div class="scf" id="scf"></div><div id="scp"></div><p class="sub scn" id="scn"></p></div>
 </div></section>
@@ -678,10 +690,10 @@ function drawBoard(){
   $('note').textContent=NOTE[met]+(sea==='e2'?' 2021–23, two mandatory WR.':sea==='e3'?' Since 2024, three mandatory WR.':!agg()?(+sea<3?' Two mandatory WR this season.':' Three mandatory WR this season.'):'');
 }
 $('metrics').addEventListener('click',e=>{const b=e.target.closest('button');if(b){met=b.dataset.k;drawBoard()}});
-$('season').addEventListener('change',e=>{sea=e.target.value;drawBoard();if(sview==='c')drawChart()});
+$('season').addEventListener('change',e=>{sea=e.target.value;drawBoard();if(sview==='c')drawChart();if(sview==='f')drawFull()});
 
 /* standings chart: pick two stats; one dot per manager (averages) or per manager-season; trend line, era adjustment, follow a manager */
-let sview='t',cx='pf',cy='pa',cSeas=false,cTrend=true,cAdj=false,cEra=true,cFol=null;
+let sview='f',cx='pf',cy='pa',cSeas=false,cTrend=true,cAdj=false,cEra=true,cFol=null;
 const CST=[{k:'fin',l:'Finish'},{k:'rec',l:'Win %'},{k:'pf',l:'Points for'},{k:'pa',l:'Points against'},{k:'diff',l:'Differential'},{k:'luck',l:'Luck'},{k:'ppg',l:'Points per game'},{k:'pr',l:'Points rank'},{k:'po',l:'Playoff result'}];
 const CLAB=Object.fromEntries(CST.map(x=>[x.k,x.l]));
 const PTK=new Set(['pf','pa','diff','ppg']),FLIP=new Set(['fin','pr']),SUMK=new Set(['diff','luck','po']);
@@ -753,7 +765,25 @@ function drawChart(){
   $('scn').innerHTML=notes.map(n=>`<span>${n}</span>`).join('');
 }
 function setSView(v){sview=v;[...$('sview').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.sw===v));
-  const c=v==='c';$('sc').hidden=!c;$('rows').hidden=c;$('metrics').hidden=c;$('note').hidden=c;if(c)drawChart()}
+  const c=v==='c',f=v==='f',t=v==='t';$('sc').hidden=!c;$('ftab').hidden=!f;$('rows').hidden=!t;$('metrics').hidden=!t;$('note').hidden=!t;if(c)drawChart();if(f)drawFull()}
+/* full standings table (ESPN-style): live details from the league-table Edge Function for this season */
+let LT=null,LT_AT=0;
+async function loadLT(){if(Date.now()-LT_AT<12e4)return;LT_AT=Date.now();try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/league-table`)).json();if(j.teams&&j.teams.length){LT=j;if(sview==='f')drawFull()}}catch(e){LT_AT=0}}
+function drawFull(){const cur=String(sea)===String(Y.indexOf(2026)),aggS=agg(),R=E.regWeeks||14,done=E.week>R;
+  let rows;
+  if(cur){loadLT();rows=E.teams.map(t=>{const m=M.find(x=>x.n===t.n),d=LT&&LT.teams.find(x=>x.id===t.id);
+      return {n:t.n,tt:t.t,seed:t.seed,w:t.w,l:t.l,pf:d?d.pf:m.pf[5],pa:d?d.pa:m.pa[5],wr:d?d.wr:null,stk:d&&d.stk||streakOf(t.n)||null,po:d&&d.po!=null?d.po:(done?(t.seed<=6?100:0):null)}}).sort((a,b)=>a.seed-b.seed)}
+  else if(aggS){rows=M.map(m=>{const r=recAgg(m),ix=idx();return {n:m.n,tt:'',w:r[0],l:r[1],pf:sum(ix.map(i=>m.pf[i])),pa:sum(ix.map(i=>m.pa[i])),ti:titles(m.n).filter(y=>ix.includes(Y.indexOf(y))).length,pt:ix.filter(i=>m.pl[i]<=6).length,ns:ix.length}}).sort((a,b)=>(b.w/((b.w+b.l)||1))-(a.w/((a.w+a.l)||1))||b.pf-a.pf);rows.forEach((r,i)=>r.seed=i+1)}
+  else{const i=+sea;rows=M.map(m=>{const r=recOf(m,i),h=(HIST[m.n]||[])[i];return {n:m.n,tt:h?h[2]:'',seed:m.pl[i],w:r[0],l:r[1],pf:m.pf[i],pa:m.pa[i],res:h?h[3]:null}}).sort((a,b)=>a.seed-b.seed)}
+  const top=rows[0],gb=r=>{const g=((top.w-r.w)+(r.l-top.l))/2;return g<=0?'-':(g%1?g.toFixed(1):g)};
+  const mark=r=>{if(aggS||(cur&&!done))return '';return r.seed===1?'*z':r.seed===2?'xz':r.seed<=6?'x':'e'};
+  const pct=r=>{const v=r.w/((r.w+r.l)||1);return v.toFixed(3).replace(/^0/,'')};
+  const f2=v=>v==null?'—':Number(v).toFixed(2);
+  const last=aggS?['Titles',r=>r.ti||'—']:cur?['Playoff %',r=>r.po==null?'—':Math.round(r.po)+'%']:['Playoffs',r=>r.res===1?'Champ':r.res===2?'Final':r.res===3?'3rd':r.seed<=6?'Made':'—'];
+  const cols=[['Record',r=>`${r.w}-${r.l}`],['Win%',pct],['GB',gb],...(cur?[['Waiver',r=>r.wr??'—']]:[]),[aggS?'PF':'PF',r=>aggS?Math.round(r.pf):f2(r.pf)],[aggS?'PA':'PA',r=>aggS?Math.round(r.pa):f2(r.pa)],...(cur?[['Strk',r=>r.stk?`<span class="${r.stk[0]==='W'?'sw':'sl'}">${r.stk}</span>`:'—']]:aggS?[['Playoffs',r=>`${r.pt} of ${r.ns}`]]:[]),last];
+  $('ftab').innerHTML=`<table class="ft"><thead><tr><th class="fs">Team</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr data-n="${esc(r.n)}"><td class="fs"><span class="fsr"><i class="fsk">${mark(r)?`<em>${mark(r)}</em>`:''}${r.seed}</i>${AV(r.n)}<span class="fsn"><b>${esc(r.tt||r.n)}</b><small>${r.tt?esc(r.n):''}${r.tt?'':''}</small></span></span></td>${cols.map(c=>`<td>${c[1](r)}</td>`).join('')}</tr>`).join('')}</tbody></table>${(cur&&done)||(!aggS&&!cur)?'<p class="ftg">x clinched playoffs · z first-round bye · * 1st seed · e eliminated</p>':''}`;
+}
+$('ftab').addEventListener('click',e=>{const r=e.target.closest('tr[data-n]');if(r)openMgr(r.dataset.n)});
 $('sview').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSView(b.dataset.sw)});
 $('scx').addEventListener('change',e=>{cx=e.target.value;drawChart()});
 $('scy').addEventListener('change',e=>{cy=e.target.value;drawChart()});
@@ -1477,7 +1507,7 @@ if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
 {let hid=true;try{hid=localStorage.getItem('rb-sliders-v2')!=='0'}catch(e){}
 const setHid=h=>{$('pw-wrap').classList.toggle('min',h);$('tog').textContent=h?'Show sliders':'Hide sliders';$('tog').setAttribute('aria-expanded',String(!h));try{localStorage.setItem('rb-sliders-v2',h?'1':'0')}catch(e){}};
 setHid(hid);$('tog').addEventListener('click',()=>{hid=!hid;setHid(hid)});}
-drawBoard();drawSliders();drawPower();drawCard();drawRec();drawTeams();runSim();drawLines();/* bets */
+drawBoard();setSView(sview);drawSliders();drawPower();drawCard();drawRec();drawTeams();runSim();drawLines();/* bets */
 let SUID=null,DB=null,U=null,uid=null,isOwn=false,canW=null,PL={},BETS=[],CHAT=[],writeLocked=false;
 const LEGN={g:'wins week',s:'covers',f:'reaches the final',c:'wins the title'};
 const money=v=>(v<0?'−$':'$')+Math.abs(v).toFixed(2);
@@ -1617,7 +1647,7 @@ async function loadBoard(){if(!DB)return;
   const me=myTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}}
 function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
-  try{drawBoard();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
+  try{drawBoard();if(sview==='f')drawFull();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
 async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('id,data');if(ids&&ids.length)q=q.in('id',ids);const {data,error}=await q;if(error||!data)return;
   const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs');if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
