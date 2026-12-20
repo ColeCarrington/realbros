@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220191222">
+<meta name="rb-build" content="20261220205815">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -311,6 +311,8 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .rec b{display:block;font-family:"Saira Condensed",sans-serif;font-size:34px;line-height:1.1}
 .rec p{margin:2px 0 0;font-size:15px}
 .rcx.open{grid-column:1/-1}
+.rgh{grid-column:1/-1;margin:14px 0 -8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.rgh:first-child{margin-top:0}
 .rch{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:0;min-height:0;font-weight:400;white-space:normal;color:inherit}
 .rch h3{display:flex;align-items:center;justify-content:space-between;gap:8px}.rch .chv{width:16px;height:16px;flex:none;color:var(--mut);transition:transform .2s}.rcx.open .rch .chv{transform:rotate(180deg)}
 .rtop{list-style:none;margin:12px 0 0;padding:0}
@@ -922,7 +924,7 @@ function drawChamps(){const el=$('champs');if(!el)return;
     return head+(ex?seasonTable(y):'')}).join('')}
 $('champs').addEventListener('click',e=>{const m=e.target.closest('[data-mn]');if(m){openMgr(m.dataset.mn);return}
   const b=e.target.closest('[data-y]');if(b){const y=+b.dataset.y;chOpen=chOpen===y?null:y;drawChamps()}});
-let recOpen=null;
+let recOpen=null,RECB=null;
 function drawRec(){drawChamps();
   $('eras').innerHTML=ERAS.map(x=>`<button aria-pressed="${x.k===era}" data-k="${x.k}">${x.l}</button>`).join('');
   const a2=lgAvg([0,1,2]),a3=lgAvg([3,4,5]);
@@ -943,11 +945,72 @@ function drawRec(){drawChamps();
     ['Biggest one-year jump',[r=>r.j,js.filter(r=>r&&r.j>0)],r=>'Up '+r.j,r=>`${ord(r.pl+r.j)} to ${ord(r.pl)}`],
     ['Biggest one-year fall',[r=>-r.j,js.filter(r=>r&&r.j<0)],r=>'Down '+(-r.j),r=>`${ord(r.pl+r.j)} to ${ord(r.pl)}`]
   ];
-  const L=R.map(([l,f,v,su])=>{const [fn,src]=Array.isArray(f)?f:[f,all];return {l,list:top(fn,src),v,su}}).filter(x=>x.list.length);
+  // every record becomes {g: group, l: title, list: [{n, y, lab, su, v}]} (top 10)
+  const G=[];
+  R.forEach(([l,f,v,su])=>{const [fn,src]=Array.isArray(f)?f:[f,all];G.push({g:'Seasons',l,list:top(fn,src).map(r=>({n:r.n,y:r.y,lab:`${r.n}, ${r.y}`,su:su(r),v:v(r)}))})});
+  const f2=x=>(+x).toFixed(2);
+  const rank=(arr,key)=>arr.slice().sort((a,b)=>key(b)-key(a)).slice(0,10);
+  // Career and playoffs (all seasons, filtered by era)
+  const ix=Y.map((y,i)=>i).filter(ok),cur=Y.length-1,B=E.bracket||{};
+  const rec26=n=>{const t=E.teams.find(x=>x.n===n);return t?[t.w,t.l]:[0,0]};
+  const wl=(m,i)=>{const h=(HIST[m.n]||[])[i];return h?[h[0],h[1]]:i===cur?rec26(m.n):[0,0]};
+  const fin=(m,i)=>{const h=(HIST[m.n]||[])[i];if(h)return h[3]===1||h[3]===2;if(i!==cur)return false;const id=(E.teams.find(x=>x.n===m.n)||{}).id;return id!=null&&(B.s1===id||B.s2===id)};
+  const won=(m,i)=>champ[Y[i]]===m.n;
+  const span=ix.length?(Y[ix[0]]===Y[ix[ix.length-1]]?String(Y[ix[0]]):`${Y[ix[0]]}–${Y[ix[ix.length-1]]}`):'';
+  const car=M.map(m=>{const w=ix.reduce((a,i)=>a+wl(m,i)[0],0),l=ix.reduce((a,i)=>a+wl(m,i)[1],0);
+    return {n:m.n,w,l,pct:w+l?w/(w+l):0,pts:ix.reduce((a,i)=>a+(m.pf[i]||0),0),po:ix.filter(i=>m.pl[i]<=6).length,fi:ix.filter(i=>fin(m,i)).length,ti:ix.filter(i=>won(m,i)).length}});
+  const cy=n=>Y[ix[ix.length-1]];
+  const cl=(arr,v,su)=>arr.map(r=>({n:r.n,y:cy(),lab:r.n,su:su(r),v:v(r)}));
+  G.push({g:'Career',l:'Best career win %',list:cl(rank(car.filter(r=>r.w+r.l),r=>r.pct),r=>r.pct.toFixed(3).replace(/^0/,''),r=>`${r.w}–${r.l}, ${span}`)});
+  G.push({g:'Career',l:'Most total points',list:cl(rank(car,r=>r.pts),r=>Math.round(r.pts).toLocaleString('en-CA'),r=>`${span}`)});
+  G.push({g:'Playoffs',l:'Most playoff appearances',list:cl(rank(car.filter(r=>r.po),r=>r.po*10+r.ti),r=>String(r.po),r=>`of ${ix.length} seasons${r.ti?`, ${r.ti} title${r.ti>1?'s':''}`:''}`)});
+  G.push({g:'Playoffs',l:'Most finals appearances',list:cl(rank(car.filter(r=>r.fi),r=>r.fi*10+r.ti),r=>String(r.fi),r=>r.ti?`won ${r.ti}`:'no titles')});
+  G.push({g:'Playoffs',l:'Most finals without a title',list:cl(rank(car.filter(r=>r.fi&&!r.ti),r=>r.fi),r=>String(r.fi),r=>`finals, no ring`)});
+  // Game-by-game records: only exist from 2026 on (the league's first ESPN season)
+  if(era!=='e2'){
+    const R14=E.regWeeks||14,gm=h2hGames().filter(g=>g.hs!=null&&g.as!=null&&g.a&&g.wk<=R14).map(g=>({...g,po:false}));
+    E.games.filter(g=>g.wk>R14&&g.a&&g.win).forEach(g=>gm.push({y:2026,wk:g.wk,h:TM[g.h].n,hs:g.hs,a:TM[g.a].n,as:g.as,po:g.tier==='W',cons:g.tier!=='W'}));
+    const wkl=g=>`${g.y} week ${g.wk}${g.po?' · playoffs':g.cons?' · consolation':''}`;
+    const sides=gm.flatMap(g=>[{n:g.h,s:g.hs,o:g.a,os:g.as,g},{n:g.a,s:g.as,o:g.h,os:g.hs,g}]);
+    const gl=(arr,v,su)=>arr.map(x=>({n:x.n,y:x.g.y,lab:`${x.n}, ${wkl(x.g)}`,su:su(x),v:v(x)}));
+    const P='Single games · since 2026';
+    G.push({g:P,l:'Highest score in a week',list:gl(rank(sides,x=>x.s),x=>f2(x.s),x=>`vs ${x.o}, ${f2(x.os)}`)});
+    G.push({g:P,l:'Lowest score in a week',list:gl(rank(sides,x=>-x.s),x=>f2(x.s),x=>`vs ${x.o}, ${f2(x.os)}`)});
+    const win=gm.map(g=>{const hw=g.hs>=g.as;return {n:hw?g.h:g.a,s:hw?g.hs:g.as,o:hw?g.a:g.h,os:hw?g.as:g.hs,g}});
+    G.push({g:P,l:'Biggest blowout',list:gl(rank(win,x=>x.s-x.os),x=>'by '+f2(x.s-x.os),x=>`beat ${x.o}, ${f2(x.s)}–${f2(x.os)}`)});
+    G.push({g:P,l:'Closest game',list:gl(rank(win,x=>-(x.s-x.os)),x=>'by '+f2(x.s-x.os),x=>`beat ${x.o}, ${f2(x.s)}–${f2(x.os)}`)});
+    G.push({g:P,l:'Highest combined score',list:gl(rank(win,x=>x.s+x.os),x=>f2(x.s+x.os),x=>`beat ${x.o}, ${f2(x.s)}–${f2(x.os)}`)});
+    const loss=sides.filter(x=>x.s<x.os),wins=sides.filter(x=>x.s>x.os);
+    G.push({g:P,l:'Highest score in a loss',list:gl(rank(loss,x=>x.s),x=>f2(x.s),x=>`lost to ${x.o}, ${f2(x.os)}`)});
+    G.push({g:P,l:'Lowest score in a win',list:gl(rank(wins,x=>-x.s),x=>f2(x.s),x=>`beat ${x.o}, ${f2(x.os)}`)});
+    const pos=sides.filter(x=>x.g.po);if(pos.length)G.push({g:P,l:'Highest playoff score',list:gl(rank(pos,x=>x.s),x=>f2(x.s),x=>`vs ${x.o}, ${f2(x.os)}`)});
+    // weekly high and low scores (regular season)
+    const hi={},lo={};[...new Set(gm.filter(g=>g.wk<=R14).map(g=>g.y+'-'+g.wk))].forEach(k=>{const ss=sides.filter(x=>x.g.y+'-'+x.g.wk===k);if(ss.length<4)return;
+      const mx=ss.reduce((a,b)=>b.s>a.s?b:a),mn=ss.reduce((a,b)=>b.s<a.s?b:a);hi[mx.n]=(hi[mx.n]||0)+1;lo[mn.n]=(lo[mn.n]||0)+1});
+    const cnt=(o,w)=>Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([n,c])=>({n,y:2026,lab:n,su:w,v:String(c)}));
+    G.push({g:P,l:'Most weekly high scores',list:cnt(hi,'times top score of the week')});
+    G.push({g:P,l:'Most weekly low scores',list:cnt(lo,'times bottom score of the week')});
+    // streaks (all games in order, carried across seasons)
+    const stk=[];M.forEach(m=>{const mine=sides.filter(x=>x.n===m.n&&x.s!==x.os).sort((a,b)=>a.g.y-b.g.y||a.g.wk-b.g.wk);let run=null;
+      const close=()=>{if(run&&run.k>1)stk.push(run)};
+      mine.forEach(x=>{const w=x.s>x.os;if(run&&run.w===w){run.k++;run.to=x.g}else{close();run={n:m.n,w,k:1,from:x.g,to:x.g}}});
+      if(run)run.live=true;close()});
+    const sl=(arr,w)=>rank(arr.filter(r=>r.w===w),r=>r.k).map(r=>({n:r.n,y:r.to.y,lab:r.n,su:`${r.from.y} wk ${r.from.wk} to ${r.to.y} wk ${r.to.wk}${r.live?' · active':''}`,v:r.k+(w?' wins':' losses')}));
+    G.push({g:'Streaks · since 2026',l:'Longest winning streak',list:sl(stk,true)});
+    G.push({g:'Streaks · since 2026',l:'Longest losing streak',list:sl(stk,false)});
+    // player records (recbook-sync: every finished week's lineups)
+    if(RECB&&RECB.weeks){const PL='Players · since 2026',yy=RECB.season||2026,rows=[];
+      RECB.weeks.forEach(w=>Object.entries(w.t||{}).forEach(([n,a])=>rows.push({n,wk:w.wk,bench:a[0],pn:a[1],pp:a[2]})));
+      G.push({g:PL,l:'Best single-player week',list:rank(rows.filter(r=>r.pn),r=>r.pp).map(r=>({n:r.n,y:yy,lab:`${r.pn}`,su:`${r.n}'s starter, ${yy} week ${r.wk}`,v:f2(r.pp)}))});
+      G.push({g:PL,l:'Most points left on the bench',list:rank(rows,r=>r.bench).map(r=>({n:r.n,y:yy,lab:`${r.n}, ${yy} week ${r.wk}`,su:'bench points that week',v:f2(r.bench)}))});
+      G.push({g:PL,l:'Best waiver pickup',list:(RECB.adds||[]).slice(0,10).map(a=>({n:a[0],y:yy,lab:a[1],su:`${a[0]} added in week ${a[4]}, started ${a[3]} week${a[3]===1?'':'s'}`,v:f2(a[2])}))});
+    }
+  }
+  const L=G.filter(x=>x.list.length);
   if(recOpen&&!L.some(x=>x.l===recOpen))recOpen=null;
-  $('rec').innerHTML=L.map(({l,list,v,su})=>{const r=list[0],op=recOpen===l;
-    return `<div class="rcx${op?' open':''}"><button class="rch" data-rl="${esc(l)}" aria-expanded="${op}"><h3>${l}${CHV}</h3><b>${v(r)}</b><p><strong>${r.n}, ${r.y}</strong> · ${su(r)}</p></button>${op?`${era==='all'?'<p class="elg"><span class="edot e2"></span>2-WR era (2021–23) <span class="edot e3"></span>3-WR era (2024–)</p>':''}<ol class="rtop">${list.map((x,i)=>`<li data-n="${esc(x.n)}"><span class="rti">${i+1}</span>${AV(x.n,Y.indexOf(x.y)<3?'e2':'e3')}<span class="rtn"><b>${esc(x.n)}, ${x.y}</b><small>${su(x)}</small></span><span class="rtv">${v(x)}</span></li>`).join('')}</ol>`:''}</div>`}).join('');
-
+  let lastG='';
+  $('rec').innerHTML=L.map(({g,l,list})=>{const r=list[0],op=recOpen===l,hd=g!==lastG?`<h4 class="rgh">${esc(g)}</h4>`:'';lastG=g;
+    return hd+`<div class="rcx${op?' open':''}"><button class="rch" data-rl="${esc(l)}" aria-expanded="${op}"><h3>${l}${CHV}</h3><b>${r.v}</b><p><strong>${esc(r.lab)}</strong> · ${esc(r.su)}</p></button>${op?`${era==='all'&&g==='Seasons'?'<p class="elg"><span class="edot e2"></span>2-WR era (2021–23) <span class="edot e3"></span>3-WR era (2024–)</p>':''}<ol class="rtop">${list.map((x,i)=>`<li data-n="${esc(x.n)}"><span class="rti">${i+1}</span>${AV(x.n,Y.indexOf(x.y)<3?'e2':'e3')}<span class="rtn"><b>${esc(x.lab)}</b><small>${esc(x.su)}</small></span><span class="rtv">${x.v}</span></li>`).join('')}</ol>`:''}</div>`}).join('');
 }
 
 /* ESPN data */
@@ -1690,8 +1753,8 @@ function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Ob
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();if(sview==='f')drawFull();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
 async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('id,data');if(ids&&ids.length)q=q.in('id',ids);const {data,error}=await q;if(error||!data)return;
-  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs');if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
-  if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
+  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs'),rbk=data.find(r=>r.id==='recbook');if(rbk&&rbk.data&&rbk.data.weeks){RECB=rbk.data;try{drawRec()}catch(e){}}if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
+  if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}try{drawRec()}catch(e){}}
   if(es)applyData(es.data);if(anyLive()&&Date.now()-POSS_AT>15e3)loadPoss()}
 let reloadT=null,dataT=null;const dataIds=new Set();const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
 $('gate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
