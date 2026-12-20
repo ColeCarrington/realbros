@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220185343">
+<meta name="rb-build" content="20261220185456">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -980,7 +980,9 @@ function runSim(){
   const sd=+$('sd').value,B=E.bracket||{},N=20000,mu={},w={};
   // Frozen for the week: everyone simulates from the strengths saved when this week (or playoff result) began
   const bk=[B.r1a,B.r1b,B.s1,B.s2,B.f],key=[E.week,...bk].map(x=>x==null?'':x).join('|'),prog=E.week*10+bk.filter(Boolean).length,useOB=OB&&OB.key===key;
-  SEEDS.forEach(t=>{mu[t.id]=useOB&&OB.mu[t.id]!=null?+OB.mu[t.id]:mean(t.id);w[t.id]=0});
+  // pre-game strength: ESPN's pre-game player projections for this week's starters (not the live total, which swings during games)
+  const pre=id=>{const st=starters(id),pj=st.reduce((x,p)=>x+(+p[3]||0),0),wt=+$('pw').value/100;return st.length&&pj>0?wt*pj+(1-wt)*seasonAvg(id):mean(id)};
+  SEEDS.forEach(t=>{mu[t.id]=useOB&&OB.mu[t.id]!=null?+OB.mu[t.id]:pre(t.id);w[t.id]=0});
   if(!useOB)saveOB(key,prog,mu);
   const play=(a,b)=>mu[a]+sd*gauss()>mu[b]+sd*gauss()?a:b;
   const [s1,s2,s3,s4,s5,s6]=SEEDS.map(t=>t.id);
