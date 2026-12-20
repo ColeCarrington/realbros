@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220185124">
+<meta name="rb-build" content="20261220185343">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -971,10 +971,17 @@ const odds=p=>p<=0?'Out':p>=1?'Won':fm==='pct'?(p*100).toFixed(1)+'%':fm==='dec'
 const erf=x=>{const t=1/(1+.3275911*Math.abs(x)),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return x>=0?y:-y};
 const Phi=x=>.5*(1+erf(x/Math.SQRT2));
 let last=null;
+let OB=null,DATA_OK=false;const OBSENT={};
+async function saveOB(key,prog,mu){if(!DATA_OK||OBSENT[key])return;OBSENT[key]=1;
+  try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/odds-base`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({key,prog,mu})})).json();
+    if(j&&j.key&&j.mu){OB=j;if(j.key===key)runSim()}}catch(e){}}
 function runSim(){
   RNG=seeded(2026);
   const sd=+$('sd').value,B=E.bracket||{},N=20000,mu={},w={};
-  SEEDS.forEach(t=>{mu[t.id]=mean(t.id);w[t.id]=0});
+  // Frozen for the week: everyone simulates from the strengths saved when this week (or playoff result) began
+  const bk=[B.r1a,B.r1b,B.s1,B.s2,B.f],key=[E.week,...bk].map(x=>x==null?'':x).join('|'),prog=E.week*10+bk.filter(Boolean).length,useOB=OB&&OB.key===key;
+  SEEDS.forEach(t=>{mu[t.id]=useOB&&OB.mu[t.id]!=null?+OB.mu[t.id]:mean(t.id);w[t.id]=0});
+  if(!useOB)saveOB(key,prog,mu);
   const play=(a,b)=>mu[a]+sd*gauss()>mu[b]+sd*gauss()?a:b;
   const [s1,s2,s3,s4,s5,s6]=SEEDS.map(t=>t.id);
   const O={A:new Int16Array(N),B:new Int16Array(N),X:new Int16Array(N),Y:new Int16Array(N),C:new Int16Array(N),mA:new Float32Array(N),mB:new Float32Array(N),mX:new Float32Array(N),mY:new Float32Array(N),mC:new Float32Array(N)};
@@ -1675,7 +1682,7 @@ function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Ob
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();if(sview==='f')drawFull();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
 async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('id,data');if(ids&&ids.length)q=q.in('id',ids);const {data,error}=await q;if(error||!data)return;
-  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs');if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
+  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs'),ob=data.find(r=>r.id==='oddsbase');if(ob&&ob.data&&ob.data.mu){OB=ob.data;if(!es)try{runSim()}catch(e){}}if(es)DATA_OK=true;if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}}
   if(es)applyData(es.data);if(anyLive()&&Date.now()-POSS_AT>15e3)loadPoss()}
 let reloadT=null,dataT=null;const dataIds=new Set();const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
