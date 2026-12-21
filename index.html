@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261220220806">
+<meta name="rb-build" content="20261221234850">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -317,6 +317,34 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 .wkt{display:flex;align-items:center;gap:10px;min-width:0}.wkt.r{flex-direction:row-reverse;text-align:right}
 .wkt .av{width:44px;height:44px}.wkt b{display:block;font-family:"Saira Condensed",sans-serif;font-size:28px;line-height:1}.wkt small{display:block;font-size:12px;color:var(--mut)}.wkt span{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 #wkm #wkh{padding:18px 18px 12px;border-bottom:1px solid var(--line)}#wkm #wkb{padding:12px 14px 6px}#wkb .sth:first-child{margin-top:4px}
+.res{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:24px;overflow:hidden;color:#fff;text-align:center}
+.res[hidden]{display:none}
+.res.win{background:radial-gradient(120% 90% at 50% 20%,#1f8a4c 0%,#0b3d22 60%,#06210f 100%)}
+.res.loss{background:radial-gradient(120% 90% at 50% 20%,#3a4250 0%,#1b1f27 60%,#0e1015 100%)}
+.res .rbx{position:relative;z-index:2;max-width:360px;width:100%;animation:resin .5s cubic-bezier(.2,1.4,.4,1) both}
+.res .rbig{font-family:"Saira Condensed",sans-serif;font-weight:800;font-size:120px;line-height:.9;letter-spacing:.02em}
+.res.win .rbig{color:#ffd54a;text-shadow:0 6px 30px rgba(255,213,74,.45)}
+.res.loss .rbig{color:#9aa4b2}
+.res h2{font-family:"Saira Condensed",sans-serif;font-size:34px;margin:10px 0 4px;line-height:1.05}
+.res .rwk{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;opacity:.75;margin:0 0 14px}
+.res .rsc{display:flex;align-items:center;justify-content:center;gap:16px;margin:22px 0 8px}
+.res .rsc div{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px}
+.res .rsc .av{width:64px;height:64px;box-shadow:0 0 0 3px rgba(255,255,255,.25)}
+.res.win .rsc .me .av{box-shadow:0 0 0 3px #ffd54a}
+.res .rsc b{font-family:"Saira Condensed",sans-serif;font-size:32px;line-height:1}
+.res .rsc small{font-size:13px;opacity:.8}
+.res .rsc i{font-style:normal;opacity:.6;font-size:14px}
+.res .rmsg{font-size:16px;line-height:1.4;opacity:.9;margin:14px 0 26px}
+.res button{min-width:200px;border:0;border-radius:999px;padding:14px 22px;font-weight:700;font-size:16px}
+.res.win button{background:#ffd54a;color:#1b1400}
+.res.loss button{background:rgba(255,255,255,.14);color:#fff}
+.res .fx{position:absolute;inset:0;pointer-events:none;z-index:1}
+.res .cf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:cfall linear infinite}
+.res .dr{position:absolute;top:-40px;width:2px;height:26px;background:linear-gradient(transparent,rgba(170,190,215,.55));animation:rfall linear infinite}
+@keyframes cfall{to{transform:translateY(110vh) rotate(720deg)}}
+@keyframes rfall{to{transform:translateY(110vh)}}
+@keyframes resin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.res .cf,.res .dr,.res .rbx{animation:none}.res .fx{display:none}}
 .rgh{grid-column:1/-1;margin:26px 0 -6px;padding:2px 0 2px 10px;border-left:4px solid var(--turf);font-family:"Saira Condensed",sans-serif;font-size:22px;font-weight:700;line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
 .rgh:first-child{margin-top:0}
 .rch{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:0;min-height:0;font-weight:400;white-space:normal;color:inherit}
@@ -604,6 +632,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 #gbrowse{border:0;background:none;color:var(--mut);text-decoration:underline;margin-top:18px;padding:0}
 </style>
 <div class="plog" id="mgr" hidden role="dialog" aria-modal="true" aria-labelledby="mgrt"><div class="sh"><div class="gh" id="mgrh"></div><div class="gb" id="mgrb"></div><div class="pfoot"><button id="mgrx">Close</button></div></div></div>
+<div class="res" id="res" hidden role="dialog" aria-modal="true" aria-labelledby="rest"></div>
 <div class="plog" id="wkm" hidden role="dialog" aria-modal="true" aria-label="Week lineups"><div class="sh"><div class="gh" id="wkh"></div><div class="gb" id="wkb"></div><div class="pfoot"><button id="wkx">Close</button></div></div></div>
 <div class="plog" id="glog" hidden role="dialog" aria-modal="true" aria-labelledby="gltitle"><div class="sh"><div class="gh" id="glh"></div><div class="gb" id="glb"></div><div class="pfoot"><button id="glx">Close</button></div></div></div>
 <div class="gate" id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gtitle"><div class="gbox">
@@ -1247,6 +1276,29 @@ function lineupHTML(d){
   const bl=bn(d.me.r),br=bn(d.opp&&d.opp.r),bm=Math.max(bl.length,br.length);
   const brows=Array.from({length:bm},(_,i)=>`<div class="sr"><span class="srs">BN</span>${pc(bl[i])}${pc(br[i],1)}</div>`).join('');
   return `<h3 class="sth">Starters</h3>${rows}${bm?`<h3 class="sth">Bench</h3>${brows}`:''}`}
+/* Result screen: the first time a manager opens the app after his latest game is final, a win or loss splash (once per game, per device) */
+function lastResult(){const me=myTeam();if(me==null)return null;const n=TM[me].n,R=E.regWeeks||14,out=[];
+  (H2H_HIST||[]).forEach(r=>{if(r[0]!==2026||r[1]>R||r[3]==null||r[5]==null||(r[2]!==n&&r[4]!==n))return;const h=r[2]===n;out.push({wk:r[1],ms:h?r[3]:r[5],os:h?r[5]:r[3],opp:h?r[4]:r[2],po:false})});
+  E.games.filter(g=>g.a&&g.win&&g.wk>R&&(g.h===me||g.a===me)).forEach(g=>{const h=g.h===me;out.push({wk:g.wk,ms:h?g.hs:g.as,os:h?g.as:g.hs,opp:TM[h?g.a:g.h].n,po:g.tier==='W',cons:g.tier!=='W',won:g.win===me})});
+  if(!out.length)return null;const r=out.sort((a,b)=>b.wk-a.wk)[0];if(r.won==null)r.won=r.ms>r.os;
+  return r.wk>=E.week-1?r:null}
+function checkResult(){try{const me=myTeam(),r=lastResult();if(!r||me==null)return;const k='rb-res-'+uid,key='2026-'+r.wk;
+  let seen=null;try{seen=localStorage.getItem(k)}catch(e){}if(seen===key||!$('res').hidden)return;try{localStorage.setItem(k,key)}catch(e){}
+  showResult(r)}catch(e){}}
+function showResult(r){const me=myTeam(),R=E.regWeeks||14,B=E.bracket||{},w=r.won;
+  const stage=r.wk>R?(r.cons?'Consolation':r.wk===R+3?'The final':r.wk===R+2?'Semifinal':'Playoffs, round 1'):'Week '+r.wk;
+  const champW=w&&r.po&&B.f===me,elimL=!w&&r.po;
+  const winMsgs=['Take a lap. The group chat is yours this week.','Statement win. Everyone saw it.','Bank it. That one counts.'];
+  const lossMsgs=['Rough one. Shake it off.','Not your week. Set a better lineup next time.','It happens. Go get the next one.'];
+  const msg=champW?'You won the Real Bros title. Ring secured.':elimL?'Season over. Your title run ends here.':w&&r.po?'Moving on. One step closer to a ring.':(w?winMsgs:lossMsgs)[r.wk%3];
+  const fx=w?Array.from({length:46},(_,i)=>`<i class="cf" style="left:${(i*37)%100}%;background:${['#ffd54a','#ffffff','#4ade80','#ff4d5e','#60a5fa'][i%5]};animation-duration:${2.6+(i%7)*.35}s;animation-delay:${-(i%11)*.3}s"></i>`).join('')
+    :Array.from({length:34},(_,i)=>`<i class="dr" style="left:${(i*29)%100}%;animation-duration:${.8+(i%5)*.15}s;animation-delay:${-(i%9)*.2}s"></i>`).join('');
+  const el=$('res');el.className='res '+(w?'win':'loss');
+  el.innerHTML=`<div class="fx">${fx}</div><div class="rbx"><p class="rwk">${esc(stage)} · Final</p><div class="rbig">${champW?'🏆':w?'W':'L'}</div><h2 id="rest">${champW?'Champion!':w?'You beat '+esc(r.opp)+'!':esc(r.opp)+' beat you'}</h2>
+  <div class="rsc"><div class="me">${AV(TM[me].n)}<b>${dec(r.ms)}</b><small>You</small></div><i>vs</i><div>${AV(r.opp)}<b>${dec(r.os)}</b><small>${esc(r.opp)}</small></div></div>
+  <p class="rmsg">${msg}${!r.po&&!r.cons?` You’re now ${TM[me].w}–${TM[me].l}.`:''}</p><button id="resx">${w?'Let’s go':'Close'}</button></div>`;
+  el.hidden=false;document.body.style.overflow='hidden';try{if(w&&navigator.vibrate)navigator.vibrate([60,40,60])}catch(e){}}
+$('res').addEventListener('click',e=>{if(e.target.closest('#resx')){$('res').hidden=true;document.body.style.overflow=''}});
 // Week pop-up from the record book: one manager's game that week, both lineups, without leaving the page
 let WKP=null;
 function openWeek(w,n){const t=E.teams.find(x=>x.n===n);if(!t)return;WKP={w,id:t.id};$('wkm').hidden=false;document.body.style.overflow='hidden';$('wkb').scrollTop=0;drawWeekPop()}
@@ -1776,8 +1828,9 @@ async function loadBoard(){if(!DB)return;
   if(!p.error){PL={};let mine=null;p.data.forEach(r=>{PL[r.id]={role:r.kind,team:r.kind==='m'?r.name:null,name:r.name,claimed:r.claimed};if(r.uid&&r.uid===SUID)mine=r.id});uid=mine}
   if(!b.error)BETS=b.data.map(mapRow);if(!c.error)CHAT=c.data.map(mapRow);
   drawWho();drawFeed();if(!$('gate').hidden)drawGate();loadPicks();
-  const me=myTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}}
-function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
+  const me=myTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}
+  setTimeout(checkResult,400)}
+function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;setTimeout(checkResult,400);E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();if(sview==='f')drawFull();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
 async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('id,data');if(ids&&ids.length)q=q.in('id',ids);const {data,error}=await q;if(error||!data)return;
