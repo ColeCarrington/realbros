@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261221235315">
+<meta name="rb-build" content="20261221235718">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -345,6 +345,16 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 @keyframes rfall{to{transform:translateY(110vh)}}
 @keyframes resin{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.res .cf,.res .dr,.res .rbx{animation:none}.res .fx{display:none}}
+.awc{border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.awh{display:flex;align-items:baseline;gap:8px;padding:12px 14px 8px}.awh b{font-family:"Saira Condensed",sans-serif;font-size:20px}.awh small{margin-left:auto;color:var(--mut);font-size:12px}
+.awt{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--turf);border-radius:6px;padding:2px 6px}
+.aws2{padding:10px 14px 8px;border-top:1px solid var(--line)}.aws2.best{background:light-dark(#f1faf4,#11211a)}.aws2.worst{background:light-dark(#f7f7f8,#18181b)}
+.awl{display:flex;align-items:baseline;justify-content:space-between}.awl span{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.aws2.best .awl span{color:light-dark(#11795a,#5fd3a8)}.aws2.worst .awl span{color:var(--turf)}
+.awl b{font-family:"Saira Condensed",sans-serif;font-size:24px}.awx{margin:0 0 6px;font-size:12px;color:var(--mut)}
+.awr{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer}
+.aws{font-size:11px;font-weight:700;color:var(--mut);text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 0}
+.awn b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.awn small{font-size:12px;color:var(--mut)}.awn em{font-style:normal;color:var(--turf);font-weight:600}
+.awp{font-family:"Saira Condensed",sans-serif;font-size:20px;font-weight:700}
 .rgh{grid-column:1/-1;margin:26px 0 -6px;padding:2px 0 2px 10px;border-left:4px solid var(--turf);font-family:"Saira Condensed",sans-serif;font-size:22px;font-weight:700;line-height:1.1;letter-spacing:.03em;text-transform:uppercase;color:var(--ink)}
 .rgh:first-child{margin-top:0}
 .rch{display:block;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:0;min-height:0;font-weight:400;white-space:normal;color:inherit}
@@ -1793,12 +1803,25 @@ let lf='all';
 $('lfilt').addEventListener('click',e=>{const b=e.target.closest('[data-lf]');if(b){lf=b.dataset.lf;drawLeagueFeed()}});
 function drawLeagueFeed(){const el=$('lfeed');if(!el)return;
   const me=uid&&PL[uid];$('lwho').innerHTML=!DB?'':me?'':'<button class="wide" data-signin style="margin-top:10px">Sign in to chat</button>';
-  const items=[...CHAT.map(m=>({k:'m',at:m.at||0,v:m})),...(lf==='chat'?[]:((ACT&&ACT.items)||[]).map(a=>({k:'a',at:a.t,v:a})))].sort((a,b)=>b.at-a.at).slice(0,120);
+  const items=[...CHAT.map(m=>({k:'m',at:m.at||0,v:m})),...awItems(),...(lf==='chat'?[]:((ACT&&ACT.items)||[]).map(a=>({k:'a',at:a.t,v:a})))].sort((a,b)=>b.at-a.at).slice(0,120);
   [...$('lfilt').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.lf===lf));
-  el.innerHTML=items.length?items.map(x=>x.k==='m'?msgCard(x.v):actCard(x.v)).join(''):`<p class="sub" style="margin:0">${lf==='chat'?'No messages yet. Say something.':'Nothing yet. Say something.'}</p>`;updUnread()}
+  el.innerHTML=items.length?items.map(x=>x.k==='m'?msgCard(x.v):x.k==='w'?awCard(x.v):actCard(x.v)).join(''):`<p class="sub" style="margin:0">${lf==='chat'?'No messages yet. Say something.':'Nothing yet. Say something.'}</p>`;updUnread()}
+/* Weekly lineups post (week-awards function): best possible lineup from every roster, worst lineup from players who were started */
+let AWD=null;
+function awItems(){return AWD&&AWD.weeks?Object.entries(AWD.weeks).map(([w,v])=>({k:'w',at:+v.at||0,v:{...v,wk:+w}})):[]}
+function awCard(a){const row=(x,worst)=>{const [slot,n,pos,pts,mgr,st,out,pid]=x;
+    const tag=worst?(out?'Inactive':''):(st?mgr+'’s starter':'on '+mgr+'’s bench');
+    return `<div class="awr" data-awpid="${pid}"><span class="aws">${slot}</span><span class="awn"><b>${esc(n)}</b><small>${worst?esc(mgr):esc(tag)}${worst&&out?' · <em>Inactive</em>':''}</small></span><span class="awp">${dec(pts)}</span></div>`};
+  return `<div class="awc"><div class="awh"><span class="awt">League</span><b>Week ${a.wk} lineups</b><small>${new Date(a.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small></div>
+  <div class="aws2 best"><div class="awl"><span>Team of the week</span><b>${dec(a.bestTot)}</b></div><p class="awx">Best possible lineup from every Real Bros roster</p>${a.best.map(x=>row(x,0)).join('')}</div>
+  <div class="aws2 worst"><div class="awl"><span>Bust team of the week</span><b>${dec(a.worstTot)}</b></div><p class="awx">Worst lineup from players who were actually started</p>${a.worst.map(x=>row(x,1)).join('')}</div></div>`}
+// preview: ?awprev=14 shows that week's post on this device only
+setTimeout(async()=>{const m=/[?&]awprev=(\d+)/.exec(location.search);if(!m)return;try{const C=window.RB_CONFIG||{};const j=await (await fetch(`${C.url}/functions/v1/week-awards?preview=${m[1]}`)).json();
+  if(j.best){AWD={weeks:{...(AWD&&AWD.weeks||{}),[m[1]]:j}};drawLeagueFeed()}}catch(e){}},600);
+$('lfeed').addEventListener('click',e=>{const r=e.target.closest('[data-awpid]');if(r&&r.dataset.awpid)openLog(r.dataset.awpid)});
 /* unread chat: red dot on the Feed tab (and the League button) until the League feed is seen */
 const CSEEN='rb-chat-seen';
-function updUnread(){const L=Math.max(0,...CHAT.filter(m=>m.by!==uid).map(m=>+m.at||0));let seen=0;try{seen=+localStorage.getItem(CSEEN)||0}catch(e){}
+function updUnread(){const L=Math.max(0,...CHAT.filter(m=>m.by!==uid).map(m=>+m.at||0),...awItems().map(x=>+x.at||0));let seen=0;try{seen=+localStorage.getItem(CSEEN)||0}catch(e){}
   if(!seen&&L){seen=L;try{localStorage.setItem(CSEEN,String(L))}catch(e){}}
   if(L>seen&&CURV==='feed'&&ov==='league'&&document.visibilityState==='visible'){seen=L;try{localStorage.setItem(CSEEN,String(L))}catch(e){}}
   const on=L>seen;document.querySelectorAll('#tabs a[data-t="feed"],#seg2 [data-o="league"]').forEach(x=>x.classList.toggle('unread',on))}
@@ -1837,7 +1860,7 @@ function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;setTimeout
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
   try{drawBoard();if(sview==='f')drawFull();drawPower();drawCard();drawTeams();runSim();drawLines();drawMatchups();drawBracket();drawUpd();drawFeed();drawChamps()}catch(e){console.error(e)}}
 async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('id,data');if(ids&&ids.length)q=q.in('id',ids);const {data,error}=await q;if(error||!data)return;
-  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs'),rbk=data.find(r=>r.id==='recbook');if(rbk&&rbk.data&&rbk.data.weeks){RECB=rbk.data;try{drawRec()}catch(e){}}if(lg&&lg.data&&lg.data.players)LOGS=lg.data;
+  const h=data.find(r=>r.id==='h2h'),es=data.find(r=>r.id==='espn'),lg=data.find(r=>r.id==='logs'),awd=data.find(r=>r.id==='awards'),rbk=data.find(r=>r.id==='recbook');if(rbk&&rbk.data&&rbk.data.weeks){RECB=rbk.data;try{drawRec()}catch(e){}}if(lg&&lg.data&&lg.data.players)LOGS=lg.data;if(awd&&awd.data&&awd.data.weeks){AWD=awd.data;try{drawLeagueFeed()}catch(e){}}
   if(h&&Array.isArray(h.data)&&h.data.length){H2H_HIST=h.data;H2H_FULL=true;try{drawRiv()}catch(e){}try{drawRec()}catch(e){}}
   if(es)applyData(es.data);if(anyLive()&&Date.now()-POSS_AT>15e3)loadPoss()}
 let reloadT=null,dataT=null;const dataIds=new Set();const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
