@@ -21,7 +21,7 @@ const sb = async (path: string, init: RequestInit = {}) => {
 };
 const r2 = (n: number) => Math.round(n * 100) / 100;
 const SLOTS: [string, string[]][] = [['QB',['QB']],['RB',['RB']],['RB',['RB']],['WR',['WR']],['WR',['WR']],['WR',['WR']],['TE',['TE']],['FLEX',['RB','WR','TE']],['D/ST',['D/ST']],['K',['K']]];
-type P = { id: number; n: string; pos: string; pts: number; mgr: string; st: boolean; out: boolean; played: boolean };
+type P = { id: number; n: string; pos: string; pts: number; mgr: string; st: boolean; out: boolean; played: boolean; bye: boolean };
 // fills the slots in order, best (or worst) first; FLEX takes the best (worst) RB/WR/TE left
 function build(pool: P[], worst: boolean) {
   const used = new Set<number>(), out: Any[] = [];
@@ -29,7 +29,7 @@ function build(pool: P[], worst: boolean) {
   for (const [slot, ok] of SLOTS) {
     const p = pool.filter(x => ok.includes(x.pos) && !used.has(x.id)).sort(order)[0];
     if (!p) continue; used.add(p.id);
-    out.push([slot, p.n, p.pos, p.pts, p.mgr, p.st ? 1 : 0, p.out ? 1 : 0, p.id]);
+    out.push([slot, p.n, p.pos, p.pts, p.mgr, p.st ? 1 : 0, p.out ? 1 : 0, p.id, p.bye ? 1 : 0]);
   }
   return out;
 }
@@ -57,9 +57,9 @@ Deno.serve(async (req: Request) => {
         const s = (pl.stats || []).find((x: Any) => x.scoringPeriodId === w && x.statSourceId === 0 && x.statSplitTypeId === 1);
         const played = !!s && Object.keys(s.stats || {}).length > 0;
         pool.push({ id: pl.id, n: pl.fullName, pos, pts: r2(s?.appliedTotal ?? 0), mgr: NAMES[t.id] || String(t.id),
-          st: playing.has(t.id) && e.lineupSlotId !== 20 && e.lineupSlotId !== 21, out: !played, played });
+          st: e.lineupSlotId !== 20 && e.lineupSlotId !== 21, out: !played, played, bye: !playing.has(t.id) });
       }
-      const best = build(pool, false), worst = build(pool.filter(p => p.st), true);
+      const best = build(pool, false), worst = build(pool.filter(p => p.st && !p.bye), true); // bust team: only starters whose points counted
       const tot = (l: Any[]) => r2(l.reduce((a, x) => a + x[3], 0));
       const wk = { at: Date.now(), best, worst, bestTot: tot(best), worstTot: tot(worst) };
       if (pv) return Response.json(wk, { headers: CORS });
