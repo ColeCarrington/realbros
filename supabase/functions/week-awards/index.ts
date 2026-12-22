@@ -1,5 +1,5 @@
-// Real Bros weekly lineups: once a week is final, the best possible lineup from every Real Bros roster
-// and the worst lineup built only from players who were started in a game that week.
+// Real Bros weekly lineups: once a week is final, the best and the worst lineup built only from players
+// who were started in a game that counted that week.
 // Saves league_data row 'awards' ({ weeks: { [wk]: { at, best, worst, bestTot, worstTot } } }); the app shows each week in the League chat.
 // Run by pg_cron every hour (see supabase/awards-cron.sql). Safe to call any time; finished weeks are kept as first posted.
 const LEAGUE = 151544936;
@@ -59,7 +59,8 @@ Deno.serve(async (req: Request) => {
         pool.push({ id: pl.id, n: pl.fullName, pos, pts: r2(s?.appliedTotal ?? 0), mgr: NAMES[t.id] || String(t.id),
           st: e.lineupSlotId !== 20 && e.lineupSlotId !== 21, out: !played, played, bye: !playing.has(t.id) });
       }
-      const best = build(pool, false), worst = build(pool.filter(p => p.st && !p.bye), true); // bust team: only starters whose points counted
+      const started = pool.filter(p => p.st && !p.bye); // both lineups: only players who were started in a game that counted
+      const best = build(started, false), worst = build(started, true);
       const tot = (l: Any[]) => r2(l.reduce((a, x) => a + x[3], 0));
       const wk = { at: Date.now(), best, worst, bestTot: tot(best), worstTot: tot(worst) };
       if (pv) return Response.json(wk, { headers: CORS });
