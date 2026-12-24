@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261222000936">
+<meta name="rb-build" content="20261224015324">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -887,7 +887,7 @@ $('presets').addEventListener('click',e=>{const b=e.target.closest('button');if(
 $('sliders').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;W[k]=+e.target.value;$('v-'+k).textContent=W[k];if(pre){pre='';$('presets').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'))}drawPower()});
 
 /* manager file */
-let who='Cole';
+let who=(()=>{try{return localStorage.getItem('rb-me')||localStorage.getItem('rb-view')||'Cole'}catch(e){return 'Cole'}})();
 function drawCard(){if(typeof drawRiv==='function'&&typeof E!=='undefined')setTimeout(drawRiv,0);
   $('who').innerHTML=M.map(m=>`<button aria-pressed="${m.n===who}" data-n="${m.n}">${AV(m.n)}${m.n}</button>`).join('');
   const m=M.find(x=>x.n===who),t=titles(m.n);
@@ -1074,7 +1074,7 @@ const projOf=id=>{const g=wkGame(id);return g?(g.h===id?g.hp:g.ap):null};
 let HS=new Set();
 fetch('img/players/list.json',{cache:'no-cache'}).then(r=>r.ok?r.json():[]).then(l=>{HS=new Set(l);try{drawTeams()}catch(e){}}).catch(()=>{});
 const pslug=n=>String(n).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-let tsel=(E.teams.find(t=>t.n==='Cole')||E.teams[0]).id;
+let tsel=(()=>{let n=null;try{n=localStorage.getItem('rb-me')||localStorage.getItem('rb-view')}catch(e){}return (E.teams.find(t=>t.n===n)||E.teams.find(t=>t.n==='Cole')||E.teams[0]).id})();
 $('tpick').addEventListener('click',e=>{const b=e.target.closest('button');if(b){tsel=+b.dataset.id;who=TM[tsel].n;drawTeams();drawCard()}});
 
 /* playoff sim */
@@ -1154,7 +1154,10 @@ $('bk').addEventListener('click',e=>{const b=e.target.closest('button[data-n]');
 const shortN=n=>{if(/D\/ST$/.test(n))return n.replace(' D/ST',' D');const p=n.split(' ');return p.length>1?p[0][0]+'. '+p.slice(1).join(' '):n};
 const starters=id=>(E.rosters[id]||[]).filter(p=>p[2]!==20&&p[2]!==21).sort((a,b)=>ORDER.indexOf(a[2])-ORDER.indexOf(b[2]));
 function myTeam(){let p;try{p=uid&&PL[uid]}catch(e){return null}if(!p||p.role!=='m')return null;const t=E.teams.find(x=>x.n===p.team);return t?t.id:null}
-function toMine(){const me=myTeam();if(!me)return false;tsel=me;who=TM[me].n;drawTeams();drawCard();return true}
+// The team to open on: the signed-in manager's, else the manager this phone last signed in as or picked on the sign-in screen
+function viewTeam(){const me=myTeam();if(me!=null){try{localStorage.setItem('rb-me',TM[me].n)}catch(e){}return me}
+  let n=null;try{n=localStorage.getItem('rb-me')||localStorage.getItem('rb-view')}catch(e){}const t=n&&E.teams.find(x=>x.n===n);return t?t.id:null}
+function toMine(){const me=viewTeam();if(!me)return false;tsel=me;who=TM[me].n;drawTeams();drawCard();return true}
 
 /* player game logs */
 let LOGS=null;
@@ -1268,7 +1271,7 @@ function mxHead(w){const opts=Array.from({length:E.week},(_,i)=>E.week-i).map(x=
 function pastGames(w){const R=E.regWeeks||14;if(w>R)return E.games.filter(g=>g.wk===w);
   const id=n=>{const t=E.teams.find(x=>x.n===n);return t?t.id:null};
   return (H2H_HIST||[]).filter(r=>r[0]===2026&&r[1]===w).map(r=>({wk:w,h:id(r[2]),a:id(r[4]),hs:r[3],as:r[5],tier:'W',win:r[3]>r[5]?id(r[2]):r[5]>r[3]?id(r[4]):null,past:1})).filter(g=>g.h!=null&&g.a!=null)}
-function drawPastMatchups(w){const me=myTeam(),isMe=g=>me!=null&&(g.h===me||g.a===me);
+function drawPastMatchups(w){const me=viewTeam(),isMe=g=>me!=null&&(g.h===me||g.a===me);
   const gs=pastGames(w).slice().sort((a,b)=>(isMe(b)-isMe(a))||(TM[a.h].seed-TM[b.h].seed));mxHead(w);
   if(!gs.length){$('mx').innerHTML='<p class="sub">No games that week.</p>';return}
   if(mxSel==null||!gs.some(g=>g.h===mxSel))mxSel=gs[0].h;
@@ -1332,7 +1335,7 @@ function drawPastStarters(){const w=mxWk,g=pastGames(w).find(x=>x.h===mxSel);if(
 function drawMatchups(){
   if(mxWk!=null&&mxWk!==E.week){drawPastMatchups(mxWk);return}
   mxHead(E.week);
-  const sd=+$('sd').value,me=myTeam();
+  const sd=+$('sd').value,me=viewTeam();
   if(me!==mxMe){mxMe=me;mxSel=null}
   const all=E.games.filter(g=>g.wk===E.week);
   const isMe=g=>me!=null&&(g.h===me||g.a===me);
@@ -1854,7 +1857,7 @@ async function loadBoard(){if(!DB)return;
   if(!p.error){PL={};let mine=null;p.data.forEach(r=>{PL[r.id]={role:r.kind,team:r.kind==='m'?r.name:null,name:r.name,claimed:r.claimed};if(r.uid&&r.uid===SUID)mine=r.id});uid=mine}
   if(!b.error)BETS=b.data.map(mapRow);if(!c.error)CHAT=c.data.map(mapRow);
   drawWho();drawFeed();if(!$('gate').hidden)drawGate();loadPicks();
-  const me=myTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}
+  const me=viewTeam();if(me!==meSeen){meSeen=me;toMine();drawMatchups()}
   setTimeout(checkResult,400)}
 function applyData(nE){if(!nE||!nE.teams||nE.teams.length!==10)return;setTimeout(checkResult,400);E=nE;TM=Object.fromEntries(E.teams.map(t=>[t.id,t]));SEEDS=[1,2,3,4,5,6].map(s=>E.teams.find(t=>t.seed===s));
   if(E.bracket&&E.bracket.f)champ[2026]=TM[E.bracket.f].n;
@@ -1865,7 +1868,7 @@ async function loadData(ids){if(!DB)return;let q=DB.from('league_data').select('
   if(es)applyData(es.data);if(anyLive()&&Date.now()-POSS_AT>15e3)loadPoss()}
 let reloadT=null,dataT=null;const dataIds=new Set();const soon=f=>{clearTimeout(reloadT);reloadT=setTimeout(f,400)};
 $('gate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.g){gSel=b.dataset.g;$('gerr').textContent='';drawGate();return}
+  if(b.dataset.g){gSel=b.dataset.g;if(PL[gSel]&&PL[gSel].role==='m')try{localStorage.setItem('rb-view',PL[gSel].name)}catch(e){};$('gerr').textContent='';drawGate();return}
   if(b.id==='ggo'){gateGo();return}
   if(b.id==='gbrowse'){lss('rb-browse','1');closeGate()}});
 $('gate').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='gpin')gateGo()});
