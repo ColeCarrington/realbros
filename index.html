@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261224015324">
+<meta name="rb-build" content="20261224023157">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1260,7 +1260,7 @@ const SLOTOK={0:['QB'],2:['RB'],4:['WR'],6:['TE'],23:['RB','WR','TE'],3:['RB','W
 const canFill=(slot,pos)=>{const a=SLOTOK[slot];return a===null||(a&&a.includes(pos))};
 
 /* ---------- matchups: scoreboard carousel + side-by-side starters ---------- */
-let mxSel=null,mxMe;
+let mxSel=null,mxMe,mxSelWk=null;
 function mxScroll(){const x=$('sbx');if(!x)return;const i=[...x.children].findIndex(c=>+c.dataset.h===mxSel);if(i>=0)x.scrollLeft=x.children[i].offsetLeft-x.offsetLeft}
 let twWk=null;const WKL={};
 const WCHEV='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -1336,7 +1336,8 @@ function drawMatchups(){
   if(mxWk!=null&&mxWk!==E.week){drawPastMatchups(mxWk);return}
   mxHead(E.week);
   const sd=+$('sd').value,me=viewTeam();
-  if(me!==mxMe){mxMe=me;mxSel=null}
+  // new viewer or a new week (the saved copy loads before live data): start again on this viewer's own game
+  if(me!==mxMe||mxSelWk!==E.week){mxMe=me;mxSelWk=E.week;mxSel=null}
   const all=E.games.filter(g=>g.wk===E.week);
   const isMe=g=>me!=null&&(g.h===me||g.a===me);
   const gs=all.slice().sort((a,b)=>(isMe(b)-isMe(a))||(!a.a-!b.a)||(a.tier===b.tier?0:a.tier==='W'?-1:1)||(TM[a.h].seed-TM[b.h].seed));
