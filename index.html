@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Real Bros</title>
-<meta name="rb-build" content="20261224023157">
+<meta name="rb-build" content="20261231051143">
 <meta name="claude:search" content="The Real Bros fantasy football league stats app: an interactive app covering ten managers across six seasons. Sort standings by finish, points for, points against, differential or luck, build a custom power ranking with weight sliders, open each manager's season-by-season history, browse a record book split by scoring era, and simulate playoff title odds with betting lines: American or decimal futures odds, round 1 spreads and moneylines, plus a parlay builder that prices combined picks including weekly spreads, and a shared bet board where league members and spectators post parlays, take each other's bets, chat, and track a ledger. Each manager has a round profile photo beside his name. Includes a Teams tab with each fantasy roster, records and ESPN projections. Manager pages include head-to-head rivalries with records, biggest blowouts, closest games and game logs. Has a Matchups tab showing each week's games with both starting lineups side by side and projected points. Built as a mobile app with a five-tab bottom bar; the Odds tab switches between odds and the bet board; standings, a playoff bracket and power ranking share one tab, and each manager's current roster and history share another, styled in greys with a red accent and gold title rings.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -285,6 +285,7 @@ header p{max-width:58ch;color:#b4b4bb;margin:10px 0 22px;font-size:15px}
 <div class="ff"><b>Fun fact</b><p id="ffact"></p></div>
 <div class="st" id="stats"></div></div>
 <div><p class="sub" style="margin-bottom:10px">Points for each season. The number on the bar is his finish. <span class="edot e2"></span>2-WR era <span class="edot e3"></span>3-WR era; gold is a title.</p><div class="cols" id="cols"></div></div></div>
+<div id="mbets"></div>
 <h4 style="margin:24px 0 6px;font-size:13px;color:var(--mut);font-weight:600">Season by season</h4><div class="glog" id="seas"></div>
 </div></section>
 
@@ -888,7 +889,7 @@ $('sliders').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)retur
 
 /* manager file */
 let who=(()=>{try{return localStorage.getItem('rb-me')||localStorage.getItem('rb-view')||'Cole'}catch(e){return 'Cole'}})();
-function drawCard(){if(typeof drawRiv==='function'&&typeof E!=='undefined')setTimeout(drawRiv,0);
+function drawCard(){setTimeout(drawMBets,0);if(typeof drawRiv==='function'&&typeof E!=='undefined')setTimeout(drawRiv,0);
   $('who').innerHTML=M.map(m=>`<button aria-pressed="${m.n===who}" data-n="${m.n}">${AV(m.n)}${m.n}</button>`).join('');
   const m=M.find(x=>x.n===who),t=titles(m.n);
   $('role').textContent=m.role;$('ffact').textContent=m.ff||'';$('mav').innerHTML=AV(m.n,'lg');$('rdesc').textContent=m.d;
@@ -1722,6 +1723,12 @@ function betRes(b){const r=(b.legs||[]).map(legRes);if(r.includes('L'))return 'L
 const winAmt=b=>Math.round(b.stake*(1/b.p-1)*100)/100;
 function ledger(){const L={};BETS.forEach(b=>{if(b.status!=='taken'||!b.taker)return;const r=betRes(b);if(r==='P')return;const w=winAmt(b);
   if(r==='W'){L[b.by]=(L[b.by]||0)+w;L[b.taker]=(L[b.taker]||0)-w}else{L[b.by]=(L[b.by]||0)-b.stake;L[b.taker]=(L[b.taker]||0)+b.stake}});return L}
+/* settled bets on each manager's profile: net, record and who he won from or lost to */
+function drawMBets(){const el=$('mbets');if(!el)return;const id=claimedBy(who)||who;
+  const rows=BETS.filter(b=>b.status==='taken'&&b.taker&&(b.by===id||b.taker===id)).map(b=>{const r=betRes(b);if(r==='P')return null;
+    const by=b.by===id,won=by===(r==='W'),v=r==='W'?winAmt(b):b.stake;return {won,v:won?v:-v,vs:by?b.taker:b.by,b}}).filter(Boolean).sort((a,b)=>b.b.at-a.b.at);
+  const net=rows.reduce((a,x)=>a+x.v,0),w=rows.filter(x=>x.won).length,amt=v=>`<span class="${v>=0?'pos':'neg'}">${v>0?'+':''}${money(v)}</span>`;
+  el.innerHTML='<h4 style="margin:24px 0 6px;font-size:13px;color:var(--mut);font-weight:600">Bets</h4>'+(rows.length?`<div class="ledger"><div><b>Net \u00b7 ${w}\u2013${rows.length-w}</b>${amt(net)}</div>${rows.map(x=>`<div>${pAv(x.vs)}<p style="margin:0;min-width:0">${x.won?'Beat':'Lost to'} ${esc(pName(x.vs))}<small style="display:block;color:var(--mut)">${esc(pName(x.b.by))}\u2019s ${(x.b.legs||[]).length>1?x.b.legs.length+'-leg parlay':'single'}, week ${(x.b.legs[0]||{}).wk||''}</small></p>${amt(x.v)}</div>`).join('')}</div>`:'<p class="sub" style="margin:0;font-size:14px">No settled bets yet.</p>')}
 function claimedBy(team){return Object.keys(PL).find(k=>PL[k].role==='m'&&PL[k].team===team)}
 function drawWho(){
   const el=$('bwho');
@@ -1832,6 +1839,7 @@ function updUnread(){const L=Math.max(0,...CHAT.filter(m=>m.by!==uid).map(m=>+m.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')updUnread()});
 function msgCard(m){return `<div class="msg">${pAv(m.by)}<div><b>${esc(pName(m.by))}</b><small>${new Date(m.at).toLocaleString('en-CA',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</small>${m.by===uid&&DB?` <button data-delmsg="${esc(m._id)}" class="x" style="min-height:0;font-size:16px" aria-label="Delete message">×</button>`:''}<p>${esc(m.text)}</p></div></div>`}
 function drawFeed(){
+  drawMBets();
   const items=BETS.filter(b=>b.status!=='cancelled').map(b=>({k:'b',at:b.at||0,v:b})).sort((a,b)=>b.at-a.at);
   drawLeagueFeed();
   $('feed').innerHTML=items.length?items.map(x=>x.k==='b'?betCard(x.v):msgCard(x.v)).join(''):(DB?'<p class="sub" style="margin:0">No bets yet. Build a parlay on the Odds tab and post it here.</p>':'');
